@@ -1,0 +1,44 @@
+{
+  "configuredAt": "2026-12-14T20:51:51.489Z",
+  "transactions": [
+    {
+      "step": "setTargetSelector(ReferenceApp, run)",
+      "txHash": "0xe9472c217baec5bd1ef1658e0c7e4a7a8b4604eef18d796ee9c767ba18aa24cc",
+      "blockNumber": 34653287,
+      "gasUsed": "48714"
+    },
+    {
+      "step": "setVaultMaxGasPrice(10 gwei)",
+      "txHash": "0x16db0cc727678c3a81eef779a6fe0a541baed489e553ea0a0a544d0f02ff124b",
+      "blockNumber": 34653296,
+      "gasUsed": "59576"
+    },
+    {
+      "step": "fundAndLock(300 PHRS)",
+      "txHash": "0xae2b0c282a8bd3a574a407cb3b6a7d98f5b3990a1a7399e1d4a6fa1e80eddcfa",
+      "blockNumber": 34653304,
+      "gasUsed": "69945"
+    },
+    {
+      "step": "grantBudget(A, 0.005 PHRS)",
+      "txHash": "0x610228a4a566d077a6542b6f13e568e325373ad09c497411135356039af74912",
+      "blockNumber": 34653314,
+      "gasUsed": "70222"
+    }
+  ],
+  "state": {
+    "sponsor": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
+    "paused": false,
+    "voucherRequired": true,
+    "maxGasLimitPerTx": "200000",
+    "maxFeePerGasCapWei": "10000000000",
+    "allowedRunSelector": true,
+    "registryMaxGasPriceWei": "10000000000",
+    "registryLockedWei": "300000000000000000000",
+    "registryLockedPhrs": "300.0",
+    "accountA": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+    "accountAGranted": true,
+    "accountARemainingWei": "5000000000000000",
+    "accountARemainingPhrs": "0.005"
+  }
+}

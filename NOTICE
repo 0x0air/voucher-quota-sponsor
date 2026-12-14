@@ -1,0 +1,10 @@
+VoucherQuotaSponsor
+Copyright 2026 the VoucherQuotaSponsor authors
+
+This repository includes code derived from:
+- pharos-sponsored-tx-challenge-starter-kit (Apache-2.0):
+  - src/interfaces/ISponsor.sol (official 8-field PaymentContext + SponsorRegistry ABI)
+  - scripts/lib/sponsored_tx.js (Pharos type 0x53 RLP encoder/decoder)
+- forge-std (MIT): test library under lib/forge-std
+
+See LICENSE for the Apache License 2.0 text.

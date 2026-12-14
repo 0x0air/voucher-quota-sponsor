@@ -1,0 +1,17 @@
+{
+  "name": "voucher-quota-sponsor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Track 1 Pharos Atlantic sponsor policy: allowlists, gas/fee caps, per-sender quota, EIP-712 vouchers, parallel-safe storage.",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test -vv",
+    "deploy": "node scripts/deploy.mjs",
+    "configure": "node scripts/configure.mjs",
+    "demo": "node scripts/live-demo.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  }
+}
