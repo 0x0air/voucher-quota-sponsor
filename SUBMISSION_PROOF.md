@@ -75,7 +75,7 @@ snapshots, balances, nonces, block numbers): `evidence/live-sponsor-evidence.jso
 
 ### 2b. Read-only `eth_call` decision matrix
 
-At block `34655129`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` for
+At block `34656140`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` for
 14 contexts (no transaction, no state change). All matched expectations:
 
 - **Approved (`true`)**: A with a fresh exact-calldata voucher (nonce 2) for `run(1)` within caps;
@@ -110,10 +110,16 @@ the Account B control transaction, and the protocol rule that an approved call w
 still consumes sponsor quota. In addition, this submission includes its own Account B control
 transaction on `VoucherQuotaSponsor` (`0xe430ab8b…6dbb`).
 
+Note on the official C-spoof row: identity isolation is proven by our own sponsor's C-spoof
+transaction (`0x835b6562…`), where C holds a 0.005 PHRS budget and is still declined. In the
+official ChallengeSponsor `challenge:01` evidence, C has zero budget, so its preview shows
+`InsufficientBudget`; treat that official transaction as supplementary rather than standalone proof
+of identity isolation.
+
 ## 4. Reproducibility
 
 ```bash
-# 1. Contract tests (49 tests: unit, fuzz, exact-slot parallel write-set proof, admin/ownership)
+# 1. Contract tests (50 tests: unit, fuzz, exact-slot parallel write-set proof, admin/ownership)
 npm install
 forge test -vv
 

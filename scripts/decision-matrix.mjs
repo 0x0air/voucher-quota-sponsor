@@ -13,7 +13,6 @@ import {
   REFERENCE_APP,
   requireKey,
   RUN_SELECTOR,
-  walletFor,
   writeJson,
 } from './lib/common.mjs';
 
@@ -29,11 +28,16 @@ async function main() {
   const iface = new ethers.Interface(abi);
   const sponsor = dep.address;
   const deployer = new ethers.Wallet(requireKey(env, 'PRIVATE_KEY_DEPLOYER'));
-  const accountA = walletFor(env, 'PRIVATE_KEY_A').address;
-  const accountC = walletFor(env, 'PRIVATE_KEY_C').address;
   const live = readJson('evidence/live-sponsor-evidence.json');
+  const accountA = live.cases.find((c) => c.slot === 'A').sender;
+  const accountC = live.cases.find((c) => c.slot === 'C').sender;
   const voucherNonce1 = live.vouchers.A1.payerData;
   const blockNumber = await provider.getBlockNumber();
+  const sponsorContract = new ethers.Contract(sponsor, abi, provider);
+  const authorizerOnChain = await sponsorContract.authorizer();
+  if (authorizerOnChain.toLowerCase() !== deployer.address.toLowerCase()) {
+    throw new Error('PRIVATE_KEY_DEPLOYER is not the on-chain authorizer: ' + authorizerOnChain);
+  }
 
   const domain = { name: 'VoucherQuotaSponsor', version: '1', chainId: Number(CHAIN_ID), verifyingContract: sponsor };
   const types = {

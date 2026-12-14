@@ -136,7 +136,11 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   It can spend the vault through budgets. `transferOwnership` moves `operator` with ownership when
   `operator` is still the old owner (the default), so the old owner keeps no operator powers.
 - `authorizer` (defaults to deployer in the live demo): signs EIP-712 vouchers. It cannot move
-  funds or change policy.
+  funds or change policy. It must be an EOA (signatures are verified with `ecrecover`, no EIP-1271).
+- **Ownership handover:** `transferOwnership` moves `operator` with ownership when `operator` is
+  still the old owner (the default). It does **not** move `authorizer` — the new owner must call
+  `setAuthorizer(...)` to revoke the old authorizer's voucher-signing power (covered by
+  `test_TransferOwnership_AuthorizerMustBeRotated`).
 - The owner cannot bypass the per-call checks **without an on-chain configuration change**; it can
   pause or change configuration for future transactions. Production deployments should use a
   multisig/timelock and split owner/operator/authorizer keys.
@@ -151,11 +155,14 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   changes.
 - Vouchers have no on-chain expiry (see above); per-voucher cancellation is not supported.
 - `topUp` accepts one account per batch id; a multi-account batch would need an array variant.
+- `topUp` and `revokeBudget` also set `granted`; once set, `grantBudget` is a no-op (use `topUp`
+  with a new batch id to add budget). The deployed v2 accepts `topUp(..., addWei = 0)` and occupies
+  that batch id; always pass a non-zero amount.
 - The contract is not audited; it was written for the Pharos Build Gasless developer challenge.
 
 ## Test map
 
-`forge test -vv` — 49 tests:
+`forge test -vv` — 50 tests:
 
 - **Direct mode:** `test_DirectMode_ApproveAndReserve`, `test_DirectMode_IgnoresMalformedPayerData`
 - **Declines:** `test_Decline_SenderMismatch`, `_WrongTarget`, `_SelectorNotAllowed`, `_NonZeroValue`,
@@ -174,8 +181,8 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 - **Admin / registry:** `test_Admin_OnlyOwner`, `test_Pause_OperatorCanPauseButNotUnpause`,
   `test_Operator_Rights`, `test_GrantBudget_IsOneTime`, `test_GrantBudget_ZeroReverts`,
   `test_TopUp_IsIdempotentPerBatch`, `test_TransferOwnership_MovesOperatorAndRevokesOldOwner`,
-  `test_TransferOwnership_ZeroReverts`, `test_Registry_FundAndLockAndCap`, `test_Registry_ExitFlow`,
-  `test_Sweep_OnlyOwner`
+  `test_TransferOwnership_AuthorizerMustBeRotated`, `test_TransferOwnership_ZeroReverts`,
+  `test_Registry_FundAndLockAndCap`, `test_Registry_ExitFlow`, `test_Sweep_OnlyOwner`
 
 ## Measured gas
 

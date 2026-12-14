@@ -6,6 +6,7 @@ import { ethers } from 'ethers';
 import {
   artifact,
   assertChain,
+  CHAIN_ID,
   explorerTx,
   fmt,
   loadEnv,
@@ -65,8 +66,18 @@ async function main() {
   }
 
   for (const slot of ['A', 'B', 'C']) {
-    if (!(await sponsor.granted(accounts[slot].address))) {
-      await send(`grantBudget(${slot}, 0.005 PHRS)`, sponsor.grantBudget(accounts[slot].address, BUDGET), log);
+    const addr = accounts[slot].address;
+    if (!(await sponsor.granted(addr))) {
+      await send(`grantBudget(${slot}, 0.005 PHRS)`, sponsor.grantBudget(addr, BUDGET), log);
+    } else {
+      const remaining = await sponsor.remainingBudgetWei(addr);
+      if (remaining < BUDGET) {
+        const addWei = BUDGET - remaining;
+        const batchId = ethers.keccak256(
+          ethers.solidityPacked(['string', 'uint256', 'address', 'address'], ['configure', CHAIN_ID, dep.address, addr])
+        );
+        await send(`topUp(${slot}, ${fmt(addWei)} PHRS)`, sponsor.topUp(batchId, addr, addWei), log);
+      }
     }
   }
 

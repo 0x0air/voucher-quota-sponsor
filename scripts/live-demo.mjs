@@ -218,6 +218,7 @@ async function main() {
       included: !!receipt,
       error,
       voucherPayerData: voucher.payerData,
+      voucherNonce: voucher.nonce,
       rawTx: signed.raw,
       decodedTx: {
         type: '0x53',
@@ -292,7 +293,7 @@ async function main() {
   });
 
   const reserve = TX_GAS_LIMIT * MAX_FEE;
-  const feeOf = (c) => BigInt(c.receipt.gasUsed) * BigInt(c.receipt.effectiveGasPriceWei);
+  const feeOf = (c) => (c.receipt ? BigInt(c.receipt.gasUsed) * BigInt(c.receipt.effectiveGasPriceWei) : null);
   const vaultDown = (c) => BigInt(c.before.registryLockedWei) - BigInt(c.after.registryLockedWei);
   const senderDown = (c) => BigInt(c.before[c.slot].balanceWei) - BigInt(c.after[c.slot].balanceWei);
   const quotaDown = (c) => BigInt(c.before[c.slot].remainingBudgetWei) - BigInt(c.after[c.slot].remainingBudgetWei);

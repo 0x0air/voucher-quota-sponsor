@@ -30,15 +30,22 @@ async function main() {
   const iface = new ethers.Interface(abi);
   const evidence = readJson('evidence/live-sponsor-evidence.json');
   const sponsorAddr = dep.address.toLowerCase();
+  const voucherList = Object.values(evidence.vouchers || {});
 
   const results = [];
-  for (const c of evidence.cases) {
+  for (const c of evidence.cases || []) {
     const receipt = await provider.getTransactionReceipt(c.txHash);
     if (!receipt) {
       results.push({ case: c.id, ok: false, reason: 'receipt not found' });
       continue;
     }
-    const decoded = decodeSponsoredTransaction(c.rawTx);
+    let decoded = null;
+    let decodeError = null;
+    try {
+      decoded = decodeSponsoredTransaction(c.rawTx);
+    } catch (e) {
+      decodeError = String(e?.message || e).slice(0, 160);
+    }
     const sponsored = [];
     for (const log of receipt.logs || []) {
       if (log.address.toLowerCase() === sponsorAddr && log.topics[0] === SPONSORED_TOPIC) {
@@ -60,6 +67,10 @@ async function main() {
     const senderDelta = BigInt(c.before[c.slot].balanceWei) - BigInt(c.after[c.slot].balanceWei);
     const quotaDelta = BigInt(c.before[c.slot].remainingBudgetWei) - BigInt(c.after[c.slot].remainingBudgetWei);
     const reserve = BigInt(evidence.expectedReserveWei);
+    const matchedVoucher = voucherList.find(
+      (v) => String(v.payerData || '').toLowerCase() === String(c.voucherPayerData || '').toLowerCase()
+    );
+    const expectedVoucherNonce = c.voucherNonce ?? (matchedVoucher ? matchedVoucher.nonce : null);
 
     const checks = {
       status: receipt.status === c.receipt.status && receipt.status === (approved ? 1 : 0),
@@ -67,24 +78,31 @@ async function main() {
       fromTo:
         receipt.from.toLowerCase() === c.sender.toLowerCase() &&
         receipt.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
-      decodedSenderPayer:
+      decodedEnvelope:
+        !!decoded &&
         decoded.sender.toLowerCase() === c.sender.toLowerCase() &&
         decoded.payer.toLowerCase() === sponsorAddr &&
         decoded.payerData.toLowerCase() === c.voucherPayerData.toLowerCase() &&
-        decoded.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
+        decoded.to.toLowerCase() === REFERENCE_APP.toLowerCase() &&
+        decoded.chainId === CHAIN_ID &&
+        decoded.value === 0n &&
+        decoded.data.toLowerCase() === c.decodedTx.data.toLowerCase(),
+      voucherMatched: !!matchedVoucher && expectedVoucherNonce !== null,
       eventCount: sponsored.length === (approved ? 1 : 0),
       eventFields:
         !approved ||
-        (sponsored[0].sender.toLowerCase() === c.sender.toLowerCase() &&
+        (sponsored.length === 1 &&
+          sponsored[0].sender.toLowerCase() === c.sender.toLowerCase() &&
           sponsored[0].target.toLowerCase() === REFERENCE_APP.toLowerCase() &&
           sponsored[0].selector.toLowerCase() === RUN_SELECTOR.toLowerCase() &&
           sponsored[0].reservedWei === reserve.toString() &&
           sponsored[0].remainingWei === (BigInt(c.before[c.slot].remainingBudgetWei) - reserve).toString() &&
+          sponsored[0].voucherNonce === String(expectedVoucherNonce) &&
           sponsored[0].voucherChecked === true),
       feeAttribution: approved ? vaultDelta === fee && senderDelta === 0n : vaultDelta === 0n && senderDelta === fee,
       quotaDelta: approved ? quotaDelta === reserve : quotaDelta === 0n,
     };
-    const ok = Object.values(checks).every(Boolean);
+    const ok = Object.values(checks).every(Boolean) && !decodeError;
     results.push({
       case: c.id,
       ok,
@@ -97,32 +115,32 @@ async function main() {
       quotaDeltaWei: quotaDelta.toString(),
       sponsoredLogs: sponsored.length,
       checks,
+      ...(decodeError ? { decodeError } : {}),
     });
   }
 
-  const A = evidence.cases[0].sender;
-  const B = evidence.cases.find((c) => c.slot === 'B').sender;
-  const C = evidence.cases.find((c) => c.slot === 'C').sender;
+  const caseA = (evidence.cases || []).find((c) => c.slot === 'A');
+  const caseB = (evidence.cases || []).find((c) => c.slot === 'B');
+  const caseC = (evidence.cases || []).find((c) => c.slot === 'C');
   const code = await provider.getCode(dep.address);
   const deployReceipt = await provider.getTransactionReceipt(dep.deployTxHash);
   const registry = new ethers.Contract(REGISTRY, REGISTRY_ABI, provider);
   const lockedWei = (await registry.lockedBalanceOf(dep.address)).toString();
-  const budget = async (a) => (await sponsor.remainingBudgetWei(a)).toString();
+  const budget = async (a) => (a ? (await sponsor.remainingBudgetWei(a)).toString() : null);
   const stateChecks = {
     contractCodePresent: !!code && code.length > 2,
     deployTxFound: !!deployReceipt && deployReceipt.contractAddress?.toLowerCase() === sponsorAddr,
     referenceAppSelectorAllowed: (await sponsor.allowedSelectorFor(REFERENCE_APP, RUN_SELECTOR)) === true,
     sponsorVaultLocked: BigInt(lockedWei) > ethers.parseEther('299'),
-    sponsorVaultLockedWei: lockedWei,
-    voucherUsedA1: (await sponsor.voucherUsed(A, 1n)) === true,
-    voucherUsedA2RemainsFalse: (await sponsor.voucherUsed(A, 2n)) === false,
-    voucherUsedB1: (await sponsor.voucherUsed(B, 1n)) === true,
-    voucherUsedC2RemainsFalse: (await sponsor.voucherUsed(C, 2n)) === false,
-    budgetA: (await budget(A)) === ethers.parseEther('0.004').toString(),
-    budgetB: (await budget(B)) === ethers.parseEther('0.004').toString(),
-    budgetC: (await budget(C)) === ethers.parseEther('0.005').toString(),
+    voucherUsedA1: !!caseA && (await sponsor.voucherUsed(caseA.sender, 1n)) === true,
+    voucherUsedA2RemainsFalse: !!caseA && (await sponsor.voucherUsed(caseA.sender, 2n)) === false,
+    voucherUsedB1: !!caseB && (await sponsor.voucherUsed(caseB.sender, 1n)) === true,
+    voucherUsedC2RemainsFalse: !!caseC && (await sponsor.voucherUsed(caseC.sender, 2n)) === false,
+    budgetA: !!caseA && (await budget(caseA.sender)) === ethers.parseEther('0.004').toString(),
+    budgetB: !!caseB && (await budget(caseB.sender)) === ethers.parseEther('0.004').toString(),
+    budgetC: !!caseC && (await budget(caseC.sender)) === ethers.parseEther('0.005').toString(),
   };
-  const allPassed = results.every((r) => r.ok) && Object.values(stateChecks).every(Boolean);
+  const allPassed = results.length === 4 && results.every((r) => r.ok) && Object.values(stateChecks).every(Boolean);
 
   console.log(
     JSON.stringify(
@@ -132,6 +150,7 @@ async function main() {
         sponsor: dep.address,
         cases: results,
         stateChecks,
+        sponsorVaultLockedWei: lockedWei,
         allPassed,
       },
       null,

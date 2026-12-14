@@ -117,6 +117,21 @@ contract VoucherQuotaSponsorTest is Test {
         return abi.encodePacked(sender, target, selector, maxGas, maxFee, nonce, callDataHash, r, s, v);
     }
 
+    function _voucherDigest(
+        address sender,
+        address target,
+        bytes4 selector,
+        uint64 maxGas,
+        uint256 maxFee,
+        uint256 nonce,
+        bytes memory callData
+    ) internal view returns (bytes32) {
+        bytes32 structHash = keccak256(
+            abi.encode(sponsor.VOUCHER_TYPEHASH(), sender, target, selector, maxGas, maxFee, nonce, keccak256(callData))
+        );
+        return keccak256(abi.encodePacked("\x19\x01", sponsor.DOMAIN_SEPARATOR(), structHash));
+    }
+
     function _validCtx(address sender, uint256 voucherNonce) internal view returns (ISponsor.PaymentContext memory) {
         bytes memory payerData = _voucher(sender, TARGET, SELECTOR, MAX_GAS, MAX_FEE, voucherNonce, AUTHORIZER_PK);
         return _ctx(sender, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, payerData);
@@ -323,30 +338,55 @@ contract VoucherQuotaSponsorTest is Test {
         sponsor.setVoucherRequired(true);
         ISponsor.PaymentContext memory ctxEmpty = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, "");
         ISponsor.PaymentContext memory ctxShort =
-            _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, new bytes(180));
+            _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, new bytes(212));
         ISponsor.PaymentContext memory ctxLong =
-            _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, new bytes(182));
+            _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, new bytes(214));
+        ISponsor.PaymentContext memory ctxZeros =
+            _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, new bytes(213));
 
         vm.startPrank(ALICE);
         assertFalse(sponsor.willPay(ctxEmpty));
         assertFalse(sponsor.willPay(ctxShort));
         assertFalse(sponsor.willPay(ctxLong));
+        assertFalse(sponsor.willPay(ctxZeros));
         vm.stopPrank();
     }
 
     function test_Voucher_HighSRejected() public {
-        bytes32 structHash =
-            keccak256(abi.encode(sponsor.VOUCHER_TYPEHASH(), ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, uint256(7)));
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", sponsor.DOMAIN_SEPARATOR(), structHash));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(AUTHORIZER_PK, digest);
-        bytes32 malleableS = bytes32(SECP256K1_N - uint256(s));
-        uint8 malleableV = v == 27 ? 28 : 27;
-        bytes memory voucher =
-            abi.encodePacked(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, uint256(7), r, malleableS, malleableV);
-        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, voucher);
+        bytes memory callData = _data(SELECTOR);
+        (uint8 v, bytes32 r, bytes32 s) =
+            vm.sign(AUTHORIZER_PK, _voucherDigest(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 8, callData));
 
-        vm.prank(ALICE);
-        assertFalse(sponsor.willPay(ctx));
+        {
+            bytes memory bad = abi.encodePacked(
+                ALICE,
+                TARGET,
+                SELECTOR,
+                MAX_GAS,
+                MAX_FEE,
+                uint256(8),
+                keccak256(callData),
+                r,
+                bytes32(SECP256K1_N - uint256(s)),
+                v == 27 ? uint8(28) : uint8(27)
+            );
+            assertEq(bad.length, 213);
+            ISponsor.PaymentContext memory badCtx = _ctx(ALICE, TARGET, callData, 0, 100_000, MAX_FEE, bad);
+            vm.prank(ALICE);
+            assertFalse(sponsor.willPay(badCtx));
+            assertFalse(sponsor.voucherUsed(ALICE, 8));
+        }
+
+        // Sanity: the same voucher with the canonical low-s signature is accepted, proving the
+        // rejection above is the low-s rule and not a malformed layout.
+        {
+            bytes memory good =
+                abi.encodePacked(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, uint256(8), keccak256(callData), r, s, v);
+            ISponsor.PaymentContext memory goodCtx = _ctx(ALICE, TARGET, callData, 0, 100_000, MAX_FEE, good);
+            vm.prank(ALICE);
+            assertTrue(sponsor.willPay(goodCtx));
+            assertTrue(sponsor.voucherUsed(ALICE, 8));
+        }
     }
 
     // ------------------------------------------------------------------
@@ -652,6 +692,29 @@ contract VoucherQuotaSponsorTest is Test {
     function test_TransferOwnership_ZeroReverts() public {
         vm.expectRevert(VoucherQuotaSponsor.ZeroAddress.selector);
         sponsor.transferOwnership(address(0));
+    }
+
+    function test_TransferOwnership_AuthorizerMustBeRotated() public {
+        uint256 newPk = 0xBEEF;
+        address newOwner = vm.addr(newPk);
+        bytes memory oldVoucher = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 7, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory oldCtx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, oldVoucher);
+
+        sponsor.transferOwnership(newOwner);
+        // Authorizer is an independent role: ownership transfer does not move it.
+        assertEq(sponsor.authorizer(), authorizer);
+
+        // New owner rotates the authorizer; the old authorizer's voucher then fails.
+        vm.prank(newOwner);
+        sponsor.setAuthorizer(newOwner);
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(oldCtx));
+
+        // A voucher signed by the new authorizer works.
+        bytes memory newVoucher = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 7, newPk);
+        ISponsor.PaymentContext memory newCtx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, newVoucher);
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(newCtx));
     }
 
     function test_GrantBudget_ZeroReverts() public {

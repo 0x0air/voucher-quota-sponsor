@@ -34,7 +34,7 @@ different senders never touch a shared storage slot and stay parallel.
   bytecode.
 - **Shared Step 2 evidence**: official ChallengeSponsor `challenge:01` / `challenge:02` and the
   Account B control transaction.
-- **49 Foundry tests**: unit, fuzz, exact-slot parallel proof, ownership/operator matrix, admin
+- **50 Foundry tests**: unit, fuzz, exact-slot parallel proof, ownership/operator matrix, admin
   and vault-exit flow.
 
 ### Compared with the Track 1 starter template
@@ -48,7 +48,7 @@ different senders never touch a shared storage slot and stay parallel.
 | Parallel-safety evidence | comments only | `vm.record()` test asserting the exact sender-scoped slots and disjoint write sets |
 | Malformed `payerData` | — | fuzz-tested: always returns `false`, never reverts |
 | Admin hygiene | basic | operator matrix, ownership transfer moves a default operator, zero grants rejected, pause/unpause split, vault exit helpers |
-| Tests | — | 49 Foundry tests |
+| Tests | — | 50 Foundry tests |
 | Live evidence | — | 300 PHRS locked; 4 real `0x53` txs (A valid, C with A's unused voucher while C has budget, A replay, B control) + 14-case `eth_call` matrix + official ChallengeSponsor evidence |
 
 ---
@@ -154,7 +154,7 @@ node scripts/issue-voucher.mjs \
 ```
 src/VoucherQuotaSponsor.sol        # policy contract (ISponsor implementation)
 src/interfaces/ISponsor.sol        # official 8-field PaymentContext + registry ABI
-test/VoucherQuotaSponsor.t.sol     # 49 Foundry tests (unit, fuzz, parallel-write proof)
+test/VoucherQuotaSponsor.t.sol     # 50 Foundry tests (unit, fuzz, parallel-write proof)
 test/mocks/MockSponsorRegistry.sol
 scripts/deploy.mjs                 # deploy to Atlantic
 scripts/configure.mjs              # allowlist + gas cap + lock 300 PHRS + grant A/B/C budgets
@@ -176,30 +176,39 @@ DESIGN.md                          # threat model, invariants, design notes
 
 ## Quickstart
 
-Requirements: Node >= 18.18, [Foundry](https://book.getfoundry.sh/) (`forge`), an Atlantic `.env`.
+Requirements: Node >= 18.18, [Foundry](https://book.getfoundry.sh/) (`forge`), an Atlantic key set.
 
 ```bash
-cp .env.example .env        # fill PRIVATE_KEY_DEPLOYER / _A / _B / _C; NEVER commit .env
+# Keep keys OUTSIDE the repository: copy to the parent file that loadEnv() also reads.
+cp .env.example ../.env.voucher-quota-sponsor   # fill PRIVATE_KEY_DEPLOYER / _A / _B / _C
+# (PHAROS_ENV_FILE=<path>, ./.env and ../.env.voucher-quota-sponsor are all supported; .env is gitignored)
 npm install
-forge test -vv              # 49 tests
+forge test -vv              # 50 tests
 npm run deploy              # writes deployments/atlantic.json
 npm run configure           # allowlist, cap, lock 300 PHRS, grant A/B/C 0.005 PHRS each
 npm run demo                # live 0x53: A valid / C spoof / A replay / B control
-node scripts/decision-matrix.mjs   # read-only eth_call matrix (authorizer key only signs a test voucher)
+node scripts/decision-matrix.mjs   # read-only eth_call matrix (authorizer key signs one test voucher)
 node scripts/verify-evidence.mjs   # read-only; needs only PHAROS_RPC_URL (no private keys)
 ```
 
 Reproduction notes:
 
-- `verify-evidence.mjs` and the `eth_call` matrix are read-only; only `PHAROS_RPC_URL` is required.
-  The matrix script additionally signs one fresh voucher (nonce 2) with `PRIVATE_KEY_DEPLOYER` to
-  exercise the approve path; it never broadcasts a transaction.
-- `configure.mjs` locks **300 PHRS** from the deployer wallet (water level at 10 gwei is ~200 PHRS);
-  use a funded Atlantic deployer or adjust `LOCK_TARGET`.
+- `.env` placement: `loadEnv()` reads `PHAROS_ENV_FILE`, then `./.env`, then `../.env.voucher-quota-sponsor`.
+  The repository directory itself contains no `.env`; when submitting, export with `git archive`
+  rather than zipping the parent directory (which also contains the starter kit's own `.env`).
+- `verify-evidence.mjs` is read-only and needs only `PHAROS_RPC_URL` (no private keys).
+  `decision-matrix.mjs` sends no transaction but needs `PRIVATE_KEY_DEPLOYER` (the authorizer) to sign
+  one fresh test voucher; A/C addresses come from `evidence/live-sponsor-evidence.json` and the script
+  checks that `authorizer()` matches the signing key.
+- `configure.mjs` locks **300 PHRS** from the deployer wallet (per the official starter kit, the water
+  level at 10 gwei is ≈ 200 PHRS and at 20 gwei ≈ 400 PHRS); use a funded Atlantic deployer or adjust
+  `LOCK_TARGET`. If an account is already granted but below 0.005 PHRS, `configure` tops it up with a
+  deterministic batch id.
 - `live-demo.mjs` is a one-shot script against a fresh deployment: voucher nonce 1 is consumed by
   the first run, so a second run on the same contract will (correctly) decline. Redeploy or issue a
   new voucher nonce.
-- Scripts enforce the official public RPC host `atlantic.dplabs-internal.com` (no arbitrary URLs).
+- Scripts enforce the official public RPC host `atlantic.dplabs-internal.com` (no arbitrary URLs) and
+  verify the real chain id (`eth_chainId` = 688689) before doing anything.
 
 ---
 
@@ -244,9 +253,15 @@ Reused from the official starter kit's `challenge:01` / `challenge:02` exercises
 
 See `SUBMISSION_PROOF.md` for full attribution, block numbers and reproduction commands.
 
+Note on the official C-spoof row: identity isolation is proven by **our own sponsor's C-spoof
+transaction** (`0x835b6562…`), where C holds a 0.005 PHRS budget and is still declined. In the
+official ChallengeSponsor `challenge:01` evidence, C has zero budget, so its preview shows
+`InsufficientBudget`; treat that official transaction as supplementary rather than standalone
+proof of identity isolation.
+
 ### Read-only `eth_call` decision matrix
 
-At block `34655129`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` from
+At block `34656140`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` from
 different senders/contexts (no transaction, no state change). All 14 cases matched expectations:
 
 | Case | from | Expected | Result |
@@ -288,6 +303,9 @@ The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas tot
   checks without an on-chain configuration change, but a compromised owner or operator key means full
   compromise of the policy and funds — use a multisig/timelock and split roles in production.
 - **Authorizer must be an EOA.** Voucher signatures are verified with `ecrecover` (no EIP-1271).
+- **Ownership handover:** `transferOwnership` moves `operator` with ownership when it is still the
+  old owner (the default), but `authorizer` is an independent role and is **not** moved; call
+  `setAuthorizer(...)` after handover to revoke the old authorizer's voucher-signing power.
 - **Protocol preconditions:** the node / `SponsorRegistry` enforce the payer's water level, gas-price
   cap and pending-withdrawal exclusion at admission. `willPay` does not re-read the registry, keeping
   its read/write set small and parallel.
@@ -303,6 +321,6 @@ The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas tot
 
 ## Tests
 
-`forge test -vv` → **49 passed, 0 failed** (unit, fuzz with 256 runs each, and the `vm.record()`
+`forge test -vv` → **50 passed, 0 failed** (unit, fuzz with 256 runs each, and the `vm.record()`
 parallel-write-set proof asserting the exact per-sender slots: `remainingBudgetWei` slot 5 and
 `voucherUsed` slot 7). See `DESIGN.md` for the invariant-to-test mapping.
