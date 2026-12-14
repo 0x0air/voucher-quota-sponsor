@@ -37,6 +37,20 @@ different senders never touch a shared storage slot and stay parallel.
 - **49 Foundry tests**: unit, fuzz, exact-slot parallel proof, ownership/operator matrix, admin
   and vault-exit flow.
 
+### Compared with the Track 1 starter template
+
+| Capability | Starter `QuotaGuardSponsorTemplate` | VoucherQuotaSponsor |
+|---|---|---|
+| Target/selector allowlist, `value == 0`, single call, gas cap | yes | yes |
+| Per-sender budget, one-time grant, top-up/revoke | yes | yes |
+| Off-chain authorization | — | EIP-712 voucher bound to sender, target, selector, gas/fee caps, nonce and **`keccak256(callData)`**; single-use per-sender nonce; rotatable authorizer |
+| Argument-level control | selector only | `callDataHash` rejects same-selector different-calldata (e.g. `run(0)` with a `run(1)` voucher) |
+| Parallel-safety evidence | comments only | `vm.record()` test asserting the exact sender-scoped slots and disjoint write sets |
+| Malformed `payerData` | — | fuzz-tested: always returns `false`, never reverts |
+| Admin hygiene | basic | operator matrix, ownership transfer moves a default operator, zero grants rejected, pause/unpause split, vault exit helpers |
+| Tests | — | 49 Foundry tests |
+| Live evidence | — | 300 PHRS locked; 4 real `0x53` txs (A valid, C with A's unused voucher while C has budget, A replay, B control) + 14-case `eth_call` matrix + official ChallengeSponsor evidence |
+
 ---
 
 ## What it does
