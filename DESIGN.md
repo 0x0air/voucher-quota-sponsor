@@ -180,8 +180,8 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 ## Measured gas
 
 `forge test --gas-report`: `willPay` min `24291`, avg `33064`, median `33628`, max `73200` gas.
-Deployment: `1801950` gas, deployed size `8717` bytes. Live approved `run(1)` transaction: see
-`evidence/live-sponsor-evidence.json` (gasUsed in the receipt).
+Deployment: `1801926` gas, deployed size `8717` bytes. Live approved `run(1)` transactions used
+`71397` (A) and `71401` (B) gas total (envelope + `willPay` + target).
 
 ## Read-only decision matrix
 
