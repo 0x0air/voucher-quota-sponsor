@@ -7,8 +7,21 @@ import {ISponsor} from "../src/interfaces/ISponsor.sol";
 import {MockSponsorRegistry} from "./mocks/MockSponsorRegistry.sol";
 
 contract VoucherQuotaSponsorTest is Test {
+    event Sponsored(
+        address indexed sender,
+        address indexed target,
+        bytes4 indexed selector,
+        uint64 nonce,
+        uint256 reservedWei,
+        uint256 remainingWei,
+        uint256 voucherNonce,
+        bool voucherChecked
+    );
+
     VoucherQuotaSponsor internal sponsor;
     MockSponsorRegistry internal registry;
+
+    receive() external payable {}
 
     uint256 internal constant AUTHORIZER_PK = 0xA11CE;
     address internal authorizer;
@@ -82,12 +95,26 @@ contract VoucherQuotaSponsorTest is Test {
         uint256 nonce,
         uint256 pk
     ) internal view returns (bytes memory) {
+        return _voucherForData(sender, target, selector, _data(selector), maxGas, maxFee, nonce, pk);
+    }
+
+    function _voucherForData(
+        address sender,
+        address target,
+        bytes4 selector,
+        bytes memory callData,
+        uint64 maxGas,
+        uint256 maxFee,
+        uint256 nonce,
+        uint256 pk
+    ) internal view returns (bytes memory) {
+        bytes32 callDataHash = keccak256(callData);
         bytes32 structHash = keccak256(
-            abi.encode(sponsor.VOUCHER_TYPEHASH(), sender, target, selector, maxGas, maxFee, nonce)
+            abi.encode(sponsor.VOUCHER_TYPEHASH(), sender, target, selector, maxGas, maxFee, nonce, callDataHash)
         );
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", sponsor.DOMAIN_SEPARATOR(), structHash));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
-        return abi.encodePacked(sender, target, selector, maxGas, maxFee, nonce, r, s, v);
+        return abi.encodePacked(sender, target, selector, maxGas, maxFee, nonce, callDataHash, r, s, v);
     }
 
     function _validCtx(address sender, uint256 voucherNonce) internal view returns (ISponsor.PaymentContext memory) {
@@ -363,6 +390,20 @@ contract VoucherQuotaSponsorTest is Test {
         assertGt(writesA.length, 0, "no writes recorded");
         assertEq(writesA.length, 2, "expected exactly budget + voucher nonce slots");
         assertEq(writesB.length, 2, "expected exactly budget + voucher nonce slots");
+        // Storage layout: remainingBudgetWei = slot 5, voucherUsed = slot 7.
+        // Prove the writes are exactly the per-sender mapping slots and nothing shared.
+        bytes32 aBudget = keccak256(abi.encode(ALICE, uint256(5)));
+        bytes32 aVoucher = keccak256(abi.encode(uint256(11), keccak256(abi.encode(ALICE, uint256(7)))));
+        bytes32 bBudget = keccak256(abi.encode(BOB, uint256(5)));
+        bytes32 bVoucher = keccak256(abi.encode(uint256(12), keccak256(abi.encode(BOB, uint256(7)))));
+        assertTrue(
+            (writesA[0] == aBudget && writesA[1] == aVoucher) || (writesA[0] == aVoucher && writesA[1] == aBudget),
+            "unexpected A write slots"
+        );
+        assertTrue(
+            (writesB[0] == bBudget && writesB[1] == bVoucher) || (writesB[0] == bVoucher && writesB[1] == bBudget),
+            "unexpected B write slots"
+        );
         for (uint256 i = 0; i < writesA.length; i++) {
             for (uint256 j = 0; j < writesB.length; j++) {
                 assertTrue(writesA[i] != writesB[j], "sender write sets overlap");
@@ -403,5 +444,264 @@ contract VoucherQuotaSponsorTest is Test {
 
         sponsor.fundAndLock{value: 2 ether}();
         assertEq(registry.lockedBalanceOf(address(sponsor)), 2 ether);
+    }
+
+    // ------------------------------------------------------------------
+    // Additional boundary / admin tests
+    // ------------------------------------------------------------------
+
+    function test_Decline_WrongChainId() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, "");
+        ctx.chainId = block.chainid + 1;
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+        assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
+    }
+
+    function test_Approve_ExactCaps() public {
+        bytes memory payerData = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 9, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, MAX_GAS, MAX_FEE, payerData);
+
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctx));
+        assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET - uint256(MAX_GAS) * MAX_FEE);
+    }
+
+    function test_Voucher_SameNonceDifferentSenders() public {
+        bytes memory vA = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 42, AUTHORIZER_PK);
+        bytes memory vB = _voucher(BOB, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 42, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory ctxA = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, vA);
+        ISponsor.PaymentContext memory ctxB = _ctx(BOB, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, vB);
+
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctxA));
+        vm.prank(BOB);
+        assertTrue(sponsor.willPay(ctxB));
+        assertTrue(sponsor.voucherUsed(ALICE, 42));
+        assertTrue(sponsor.voucherUsed(BOB, 42));
+    }
+
+    function test_Voucher_NonceZeroWorks() public {
+        ISponsor.PaymentContext memory ctx = _validCtx(ALICE, 0);
+
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctx));
+        assertTrue(sponsor.voucherUsed(ALICE, 0));
+    }
+
+    function test_DirectMode_IgnoresMalformedPayerData() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, hex"deadbeef");
+
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctx));
+    }
+
+    function test_Event_SponsoredFields() public {
+        ISponsor.PaymentContext memory ctx = _validCtx(ALICE, 7);
+        uint256 reserve = uint256(100_000) * MAX_FEE;
+
+        vm.expectEmit(true, true, true, true, address(sponsor));
+        emit Sponsored(ALICE, TARGET, SELECTOR, 0, reserve, BUDGET - reserve, 7, true);
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctx));
+    }
+
+    function test_Pause_OperatorCanPauseButNotUnpause() public {
+        address op = address(0x0B0);
+        sponsor.setOperator(op);
+
+        vm.prank(op);
+        sponsor.setPaused(true);
+        assertTrue(sponsor.paused());
+
+        vm.prank(op);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.setPaused(false);
+
+        sponsor.setPaused(false);
+        assertFalse(sponsor.paused());
+    }
+
+    function test_Registry_ExitFlow() public {
+        sponsor.fundAndLock{value: 1 ether}();
+        sponsor.requestVaultExit();
+        (uint256 amount,) = registry.withdrawalOf(address(sponsor));
+        assertEq(amount, 1 ether);
+
+        vm.roll(block.number + 256);
+        uint256 before = address(this).balance;
+        sponsor.claimVaultExit();
+        assertEq(address(this).balance, before + 1 ether);
+        assertEq(registry.lockedBalanceOf(address(sponsor)), 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Exact-calldata vouchers, ownership, operator matrix, extra edges
+    // ------------------------------------------------------------------
+
+    function test_Voucher_WrongCalldataDeclined() public {
+        bytes memory data1 = _data(SELECTOR); // selector + uint256(1)
+        bytes memory data2 = abi.encodeWithSelector(SELECTOR, uint256(2));
+        bytes memory voucher = _voucherForData(ALICE, TARGET, SELECTOR, data1, MAX_GAS, MAX_FEE, 7, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, data2, 0, 100_000, MAX_FEE, voucher);
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+        assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
+        assertFalse(sponsor.voucherUsed(ALICE, 7));
+    }
+
+    function test_Approve_FourByteCalldata() public {
+        bytes memory bare = abi.encodePacked(SELECTOR);
+        bytes memory voucher = _voucherForData(ALICE, TARGET, SELECTOR, bare, MAX_GAS, MAX_FEE, 8, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, bare, 0, 100_000, MAX_FEE, voucher);
+
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(ctx));
+        assertTrue(sponsor.voucherUsed(ALICE, 8));
+    }
+
+    function test_Decline_EffectivePriorityFeeTooHigh() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, "");
+        ctx.effectivePriorityFeePerGas = MAX_FEE + 1;
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+        assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
+    }
+
+    function test_Decline_GasLimitZero() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 0, MAX_FEE, "");
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+    }
+
+    function test_Decline_ZeroCalls() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.Call[] memory calls = new ISponsor.Call[](0);
+        ISponsor.PaymentContext memory ctx = ISponsor.PaymentContext({
+            chainId: block.chainid,
+            sender: ALICE,
+            nonce: 0,
+            gasLimit: 100_000,
+            maxFeePerGas: MAX_FEE,
+            effectivePriorityFeePerGas: 0,
+            calls: calls,
+            payerData: ""
+        });
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+    }
+
+    function test_Voucher_InsufficientBudgetDoesNotConsumeNonce() public {
+        address dave = address(0xDA7E);
+        sponsor.grantBudget(dave, 0.0005 ether);
+        bytes memory voucher = _voucher(dave, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 5, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory ctx = _ctx(dave, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, voucher);
+
+        vm.prank(dave);
+        assertFalse(sponsor.willPay(ctx));
+        assertFalse(sponsor.voucherUsed(dave, 5));
+
+        sponsor.topUp(keccak256("topup-dave"), dave, 0.001 ether);
+        vm.prank(dave);
+        assertTrue(sponsor.willPay(ctx));
+        assertTrue(sponsor.voucherUsed(dave, 5));
+    }
+
+    function test_AuthorizerRotation_OldVoucherInvalid() public {
+        uint256 newPk = 0xBEEF;
+        address newAuthorizer = vm.addr(newPk);
+        bytes memory oldVoucher = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 7, AUTHORIZER_PK);
+        ISponsor.PaymentContext memory oldCtx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, oldVoucher);
+
+        sponsor.setAuthorizer(newAuthorizer);
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(oldCtx));
+
+        bytes memory newVoucher = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 7, newPk);
+        ISponsor.PaymentContext memory newCtx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, newVoucher);
+        vm.prank(ALICE);
+        assertTrue(sponsor.willPay(newCtx));
+    }
+
+    function test_TransferOwnership_MovesOperatorAndRevokesOldOwner() public {
+        address newOwner = address(0xBEEF);
+        sponsor.transferOwnership(newOwner);
+        assertEq(sponsor.owner(), newOwner);
+        assertEq(sponsor.operator(), newOwner);
+
+        vm.expectRevert(VoucherQuotaSponsor.NotOperator.selector);
+        sponsor.grantBudget(address(0xD00D), 1 ether);
+
+        vm.expectRevert(VoucherQuotaSponsor.NotOperator.selector);
+        sponsor.setPaused(true);
+
+        vm.prank(newOwner);
+        sponsor.grantBudget(address(0xD00D), 1 ether);
+        assertEq(sponsor.remainingBudgetWei(address(0xD00D)), 1 ether);
+    }
+
+    function test_TransferOwnership_ZeroReverts() public {
+        vm.expectRevert(VoucherQuotaSponsor.ZeroAddress.selector);
+        sponsor.transferOwnership(address(0));
+    }
+
+    function test_GrantBudget_ZeroReverts() public {
+        vm.expectRevert(VoucherQuotaSponsor.InvalidConfig.selector);
+        sponsor.grantBudget(address(0xD00D), 0);
+    }
+
+    function test_Operator_Rights() public {
+        address op = address(0x0B0);
+        sponsor.setOperator(op);
+        address user = address(0x05E);
+
+        vm.startPrank(op);
+        sponsor.grantBudget(user, 1 ether);
+        sponsor.topUp(keccak256("op-topup"), user, 1 ether);
+        sponsor.revokeBudget(user);
+        sponsor.setPaused(true);
+        vm.stopPrank();
+        assertEq(sponsor.remainingBudgetWei(user), 0);
+        assertTrue(sponsor.paused());
+
+        vm.startPrank(op);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.setPaused(false);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.setTargetSelector(TARGET, SELECTOR2, true);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.setLimits(1, 1);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.setAuthorizer(address(0x1234));
+        vm.stopPrank();
+    }
+
+    function test_Event_NoEventOnDecline() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, OTHER, _data(SELECTOR), 0, 100_000, MAX_FEE, "");
+        vm.recordLogs();
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+        assertEq(vm.getRecordedLogs().length, 0);
+    }
+
+    function test_Sweep_OnlyOwner() public {
+        vm.deal(address(sponsor), 1 ether);
+        vm.prank(ALICE);
+        vm.expectRevert(VoucherQuotaSponsor.NotOwner.selector);
+        sponsor.sweep(payable(ALICE));
+
+        uint256 before = ALICE.balance;
+        sponsor.sweep(payable(ALICE));
+        assertEq(ALICE.balance, before + 1 ether);
     }
 }

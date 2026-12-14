@@ -1,20 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
 // Read-only re-verification of the live sponsor evidence.
-// Fetches the recorded transactions from Atlantic and re-checks receipts, events and quota state.
+// Needs only PHAROS_RPC_URL (no private keys). Re-checks receipts, raw 0x53 envelopes, events,
+// fee attribution and current quota state from the chain.
 import { ethers } from 'ethers';
-import { artifact, CHAIN_ID, loadEnv, readDeployment, readJson, walletFor } from './lib/common.mjs';
+import { decodeSponsoredTransaction } from './lib/sponsored_tx.js';
+import {
+  artifact,
+  assertChain,
+  CHAIN_ID,
+  getProvider,
+  loadEnv,
+  readDeployment,
+  readJson,
+  REFERENCE_APP,
+  REGISTRY,
+  RUN_SELECTOR,
+} from './lib/common.mjs';
 
 const SPONSORED_TOPIC = ethers.id('Sponsored(address,address,bytes4,uint64,uint256,uint256,uint256,bool)');
+const REGISTRY_ABI = ['function lockedBalanceOf(address) view returns (uint256)'];
 
 async function main() {
   const env = loadEnv();
-  const provider = walletFor(env, 'PRIVATE_KEY_DEPLOYER').provider;
+  const provider = getProvider(env);
+  await assertChain(provider);
   const dep = readDeployment();
   const { abi } = artifact();
   const sponsor = new ethers.Contract(dep.address, abi, provider);
   const iface = new ethers.Interface(abi);
   const evidence = readJson('evidence/live-sponsor-evidence.json');
-  const voucher = evidence.voucher;
+  const sponsorAddr = dep.address.toLowerCase();
 
   const results = [];
   for (const c of evidence.cases) {
@@ -23,12 +38,15 @@ async function main() {
       results.push({ case: c.id, ok: false, reason: 'receipt not found' });
       continue;
     }
+    const decoded = decodeSponsoredTransaction(c.rawTx);
     const sponsored = [];
     for (const log of receipt.logs || []) {
-      if (log.address.toLowerCase() === dep.address.toLowerCase() && log.topics[0] === SPONSORED_TOPIC) {
+      if (log.address.toLowerCase() === sponsorAddr && log.topics[0] === SPONSORED_TOPIC) {
         const parsed = iface.parseLog(log);
         sponsored.push({
           sender: parsed.args.sender,
+          target: parsed.args.target,
+          selector: parsed.args.selector,
           reservedWei: parsed.args.reservedWei.toString(),
           remainingWei: parsed.args.remainingWei.toString(),
           voucherNonce: parsed.args.voucherNonce.toString(),
@@ -36,34 +54,73 @@ async function main() {
         });
       }
     }
-    const expectStatus = c.id === 'A-valid-voucher' ? 1 : 0;
-    const expectLogs = c.id === 'A-valid-voucher' ? 1 : 0;
-    const ok =
-      receipt.status === expectStatus &&
-      receipt.status === c.receipt.status &&
-      receipt.blockNumber === c.receipt.blockNumber &&
-      sponsored.length === expectLogs &&
-      (c.id !== 'A-valid-voucher' ||
-        (sponsored[0].reservedWei === evidence.expectedReserveWei &&
-          sponsored[0].voucherNonce === voucher.nonce &&
-          sponsored[0].voucherChecked === true));
+    const approved = c.expectedApproved === true;
+    const fee = BigInt(receipt.gasUsed) * BigInt(receipt.gasPrice);
+    const vaultDelta = BigInt(c.before.registryLockedWei) - BigInt(c.after.registryLockedWei);
+    const senderDelta = BigInt(c.before[c.slot].balanceWei) - BigInt(c.after[c.slot].balanceWei);
+    const quotaDelta = BigInt(c.before[c.slot].remainingBudgetWei) - BigInt(c.after[c.slot].remainingBudgetWei);
+    const reserve = BigInt(evidence.expectedReserveWei);
+
+    const checks = {
+      status: receipt.status === c.receipt.status && receipt.status === (approved ? 1 : 0),
+      block: receipt.blockNumber === c.receipt.blockNumber,
+      fromTo:
+        receipt.from.toLowerCase() === c.sender.toLowerCase() &&
+        receipt.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
+      decodedSenderPayer:
+        decoded.sender.toLowerCase() === c.sender.toLowerCase() &&
+        decoded.payer.toLowerCase() === sponsorAddr &&
+        decoded.payerData.toLowerCase() === c.voucherPayerData.toLowerCase() &&
+        decoded.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
+      eventCount: sponsored.length === (approved ? 1 : 0),
+      eventFields:
+        !approved ||
+        (sponsored[0].sender.toLowerCase() === c.sender.toLowerCase() &&
+          sponsored[0].target.toLowerCase() === REFERENCE_APP.toLowerCase() &&
+          sponsored[0].selector.toLowerCase() === RUN_SELECTOR.toLowerCase() &&
+          sponsored[0].reservedWei === reserve.toString() &&
+          sponsored[0].remainingWei === (BigInt(c.before[c.slot].remainingBudgetWei) - reserve).toString() &&
+          sponsored[0].voucherChecked === true),
+      feeAttribution: approved ? vaultDelta === fee && senderDelta === 0n : vaultDelta === 0n && senderDelta === fee,
+      quotaDelta: approved ? quotaDelta === reserve : quotaDelta === 0n,
+    };
+    const ok = Object.values(checks).every(Boolean);
     results.push({
       case: c.id,
       ok,
       status: receipt.status,
       blockNumber: receipt.blockNumber,
+      gasUsed: receipt.gasUsed.toString(),
+      feeWei: fee.toString(),
+      vaultDeltaWei: vaultDelta.toString(),
+      senderDeltaWei: senderDelta.toString(),
+      quotaDeltaWei: quotaDelta.toString(),
       sponsoredLogs: sponsored.length,
-      reservedWei: sponsored[0]?.reservedWei ?? null,
-      remainingWei: sponsored[0]?.remainingWei ?? null,
+      checks,
     });
   }
 
-  const accountA = evidence.cases[0].sender;
-  const currentBudget = (await sponsor.remainingBudgetWei(accountA)).toString();
-  const voucherUsed = await sponsor.voucherUsed(accountA, voucher.nonce);
+  const A = evidence.cases[0].sender;
+  const B = evidence.cases.find((c) => c.slot === 'B').sender;
+  const C = evidence.cases.find((c) => c.slot === 'C').sender;
+  const code = await provider.getCode(dep.address);
+  const deployReceipt = await provider.getTransactionReceipt(dep.deployTxHash);
+  const registry = new ethers.Contract(REGISTRY, REGISTRY_ABI, provider);
+  const lockedWei = (await registry.lockedBalanceOf(dep.address)).toString();
+  const budget = async (a) => (await sponsor.remainingBudgetWei(a)).toString();
   const stateChecks = {
-    voucherUsedOnChain: voucherUsed === true,
-    quotaAfterValidTx: currentBudget === evidence.cases[0].after.accountA.remainingBudgetWei,
+    contractCodePresent: !!code && code.length > 2,
+    deployTxFound: !!deployReceipt && deployReceipt.contractAddress?.toLowerCase() === sponsorAddr,
+    referenceAppSelectorAllowed: (await sponsor.allowedSelectorFor(REFERENCE_APP, RUN_SELECTOR)) === true,
+    sponsorVaultLocked: BigInt(lockedWei) > ethers.parseEther('299'),
+    sponsorVaultLockedWei: lockedWei,
+    voucherUsedA1: (await sponsor.voucherUsed(A, 1n)) === true,
+    voucherUsedA2RemainsFalse: (await sponsor.voucherUsed(A, 2n)) === false,
+    voucherUsedB1: (await sponsor.voucherUsed(B, 1n)) === true,
+    voucherUsedC2RemainsFalse: (await sponsor.voucherUsed(C, 2n)) === false,
+    budgetA: (await budget(A)) === ethers.parseEther('0.004').toString(),
+    budgetB: (await budget(B)) === ethers.parseEther('0.004').toString(),
+    budgetC: (await budget(C)) === ethers.parseEther('0.005').toString(),
   };
   const allPassed = results.every((r) => r.ok) && Object.values(stateChecks).every(Boolean);
 

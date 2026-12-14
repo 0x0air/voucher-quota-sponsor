@@ -2,18 +2,19 @@
 
 - **Track:** Track 1 — Custom `willPay` Policy Contract
 - **Network:** Pharos Atlantic Testnet, Chain ID `688689` (native gas token PHRS)
-- **Sponsor contract:** `0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2`
-- **Deploy tx:** `0x947ff0f89a4f05c23eae33170a608bbcb576a00b4473a73dd11361fbeb798233` (block `34653259`)
+- **Sponsor contract:** `0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce`
+- **Deploy tx:** `0xd337e71963fea5a28cd3b56cfcc94e414d00086bbbc8bdc3c02d098715713a1c` (block `34654922`)
 - **SponsorRegistry:** `0x6971878d08a820dcd2ac83a879752788ade4f6c5`
 - **ReferenceApp:** `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` (`run(uint256)`, selector `0xa444f5e9`)
 - **Authorizer / owner / deployer:** `0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57`
 - **Account A (sender):** `0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c`
 - **Account B (control):** `0xF61e5eE1b7D09ad704708CfadBEf150711C3d756`
-- **Account C (zero quota):** `0x94C89265D7f3dc92205c23C523104d303f5D2832`
+- **Account C:** `0x94C89265D7f3dc92205c23C523104d303f5D2832`
 - **Explorer:** https://atlantic.pharosscan.xyz
 
 All transactions below are confirmed on-chain. No private keys, seed phrases or `.env` files are
-included in this repository.
+included in this repository (the working copy keeps its `.env` outside the repository directory and
+`.env` is gitignored).
 
 ---
 
@@ -21,56 +22,80 @@ included in this repository.
 
 | Step | Tx | Block | State after |
 |---|---|---|---|
-| Deploy (`registry`, owner, authorizer, maxGas `200000`, maxFee `10 gwei`) | `0x947ff0f8…8233` | `34653259` | `paused=false`, `voucherRequired=true` |
-| `setTargetSelector(ReferenceApp, 0xa444f5e9, true)` | `0xe9472c21…24cc` | `34653287` | only `run(uint256)` on ReferenceApp allowed |
-| `setVaultMaxGasPrice(10 gwei)` | `0x16db0cc7…124b` | `34653296` | registry cap = `10 gwei` |
-| `fundAndLock(300 PHRS)` | `0xae2b0c28…dcfa` | `34653304` | `lockedBalanceOf(sponsor) = 300 PHRS` (water level at 10 gwei ≈ 200) |
-| `grantBudget(A, 0.005 PHRS)` | `0x610228a4…4912` | `34653314` | A budget = `0.005 PHRS` |
+| Deploy (`registry`, owner, authorizer, maxGas `200000`, maxFee `10 gwei`) | `0xd337e719…3a1c` | `34654922` | `paused=false`, `voucherRequired=true`, deploy gas `1801926` |
+| `setTargetSelector(ReferenceApp, 0xa444f5e9, true)` | `0x45db0297…e908` | `34654963` | only `run(uint256)` on ReferenceApp allowed |
+| `setVaultMaxGasPrice(10 gwei)` | `0xcfd38d5d…3d74` | `34654973` | registry cap = `10 gwei` |
+| `fundAndLock(300 PHRS)` | `0x0e72be0c…a833` | `34654982` | `lockedBalanceOf(sponsor) = 300 PHRS` (water level at 10 gwei ≈ 200) |
+| `grantBudget(A, 0.005 PHRS)` | `0xb303198c…5fc3` | `34654995` | A budget = `0.005 PHRS` |
+| `grantBudget(B, 0.005 PHRS)` | `0x45bfde78…c563` | `34655005` | B budget = `0.005 PHRS` |
+| `grantBudget(C, 0.005 PHRS)` | `0x0ef2cf5f…3711` | `34655015` | C budget = `0.005 PHRS` (C has a budget on purpose — see below) |
 
 Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 
 ## 2. Live boundary evidence against our own sponsor
 
-One EIP-712 voucher was issued by the authorizer for Account A:
+Three exact-calldata EIP-712 vouchers were issued by the authorizer (domain `VoucherQuotaSponsor`
+v1, chain `688689`, verifying contract = sponsor):
 
-```
-Voucher(sender=0x38B0…aA7c, target=ReferenceApp, selector=0xa444f5e9,
-        maxGasLimit=150000, maxFeePerGas=10 gwei, nonce=1)
-payerData length = 181 bytes (r||s||v signature appended)
-```
+- A, nonce 1 — `run(1)`, maxGasLimit `150000`, maxFeePerGas `10 gwei`
+- A, nonce 2 — `run(1)`, same caps (kept unused; used by C in the spoof case)
+- B, nonce 1 — `run(1)`, same caps
 
-Each transaction used `gasLimit = 100000`, `maxFeePerGas = 10 gwei`, `value = 0`, target
-`ReferenceApp.run(1)`, `payer = 0x0B74…D6F2`. Reservation = `100000 × 10 gwei = 0.001 PHRS`.
+Each voucher also commits to `callDataHash = keccak256(run(1))`; `payerData` is 213 bytes
+(`r||s||v` signature appended). Every transaction used `gasLimit = 100000`, `maxFeePerGas = 10 gwei`,
+`value = 0`, target `ReferenceApp.run(1)`, `payer = 0x8FD3…bFce`. Reservation =
+`100000 × 10 gwei = 0.001 PHRS`.
 
 | Case | Tx | Block | Status | Gas used | Fee bearer | Quota / balance evidence |
 |---|---|---|---|---|---|---|
-| **A + valid voucher** | [`0x6f487c2e…fb2bb`](https://atlantic.pharosscan.xyz/tx/0x6f487c2e32188ee733105fcefadafca21b00292d572404f9d4269fb5b10fb2bb) | `34653342` | `0x1` | `70288` (`0.000070288 PHRS`) | **Sponsor** (locked vault `300 → 299.999929712 PHRS`) | `Sponsored` event: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`; A budget `0.005 → 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
-| **C + A's voucher (spoof)** | [`0xc288ea55…866e`](https://atlantic.pharosscan.xyz/tx/0xc288ea55c7f9fec56fd09a47ce4fe7a3ce0e2a8a63cb0e1a671aa76c2229866e) | `34653354` | `0x0` | `37562` (`0.000037562 PHRS`) | **Sender C** (`0.01994988 → 0.019912318 PHRS`) | declined (`voucher.sender != ctx.sender`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
-| **A + replayed voucher** | [`0xbf3854c9…c9ca`](https://atlantic.pharosscan.xyz/tx/0xbf3854c9bad89203093f1c169a9f3a99f3a6f72ff4c90e19f7be8d9f0896c9ca) | `34653370` | `0x0` | `40408` (`0.000040408 PHRS`) | **Sender A** (`0.019921651 → 0.019881243 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
+| **A + valid voucher (nonce 1)** | [`0x195caf61…d20a`](https://atlantic.pharosscan.xyz/tx/0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a) | `34655047` | `0x1` | `71397` (`0.000071397 PHRS`) | **Sponsor** (vault `300 → 299.999928603 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; A budget `0.005 → 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
+| **C + A's unused voucher (nonce 2)** | [`0x835b6562…9545`](https://atlantic.pharosscan.xyz/tx/0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545) | `34655060` | `0x0` | `38498` (`0.000038498 PHRS`) | **Sender C** (`0.019912318 → 0.01987382 PHRS`) | **C has a 0.005 PHRS budget**, so the decline is identity isolation (`voucher.sender = A != C`), not an empty budget; C budget unchanged at `0.005 PHRS`; `voucherUsed[A][2]` and `voucherUsed[C][2]` stay `false`; no `Sponsored` log; sponsor vault unchanged |
+| **A + replayed voucher (nonce 1)** | [`0xcda3f228…8eac`](https://atlantic.pharosscan.xyz/tx/0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac) | `34655081` | `0x0` | `41520` (`0.00004152 PHRS`) | **Sender A** (`0.019881243 → 0.019839723 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
+| **B control + valid voucher (nonce 1)** | [`0xe430ab8b…6dbb`](https://atlantic.pharosscan.xyz/tx/0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb) | `34655104` | `0x1` | `71401` (`0.000071401 PHRS`) | **Sponsor** (vault `299.999928603 → 299.999857202 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; B budget `0.005 → 0.004 PHRS`; B balance delta `0`; `voucherUsed[B][1] = true` |
 
 Boundary summary:
 
-- **Identity isolation:** C cannot spend A's voucher or quota; C's declined transaction is included
-  as `status = 0x0`, consumes C's nonce and charges C's own balance — the protocol rule for a
-  sponsor decline.
+- **Identity isolation, not confounded by budget:** C has a 0.005 PHRS budget (enough for five
+  reservations) and uses A's unused voucher; the policy still declines because `voucher.sender`
+  must equal `ctx.sender`. C's own budget and A's budget are untouched; the voucher nonce is not
+  consumed.
 - **Replay protection:** the same voucher cannot be used twice; the second attempt is declined and
   charged to A.
-- **Fee attribution:** the approved transaction's gas came from the sponsor's `SponsorRegistry`
-  locked balance (`-0.000070288 PHRS`), while A's balance delta is exactly `0`.
+- **Fee attribution:** approved transactions' gas came from the sponsor's `SponsorRegistry` locked
+  balance (`-0.000071397` and `-0.000071401 PHRS`); both senders' balance deltas are exactly `0`.
+  Declined transactions left the vault untouched and charged their senders exactly
+  `gasUsed × effectiveGasPrice`.
 - **Quota accounting:** `willPay` reserved exactly `gasLimit × maxFeePerGas = 0.001 PHRS`
-  (A: `0.005 → 0.004`); declined calls did not change the budget.
-- **`Sponsored` event** is emitted only on approval (`reservedWei`, `remainingWei`, `voucherNonce`,
-  `voucherChecked`).
+  (A: `0.005 → 0.004`, B: `0.005 → 0.004`); declined calls did not change any budget.
+- **`Sponsored` event** is emitted only on approval (`sender`, `target`, `selector`, `reservedWei`,
+  `remainingWei`, `voucherNonce`, `voucherChecked`).
 
-Full raw data (receipts, decoded 0x53 envelopes, before/after snapshots, balances, nonces, block
-numbers): `evidence/live-sponsor-evidence.json`.
+Full raw data (raw `0x53` transactions, full receipts and logs, decoded envelopes, before/after
+snapshots, balances, nonces, block numbers): `evidence/live-sponsor-evidence.json`.
+
+### 2b. Read-only `eth_call` decision matrix
+
+At block `34655129`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` for
+14 contexts (no transaction, no state change). All matched expectations:
+
+- **Approved (`true`)**: A with a fresh exact-calldata voucher (nonce 2) for `run(1)` within caps;
+  A with a voucher explicitly signed for `run(0)` (the policy cannot know the target will revert).
+- **Declined (`false`)**: C using A's voucher (C has a budget); A replaying nonce 1; A using a
+  `run(1)` voucher for `run(2)` (same selector, different calldata); wrong selector `0xdeadbeef`;
+  non-zero value (1 wei); `gasLimit` 200001 > policy cap 200000; `maxFeePerGas` 10 gwei + 1;
+  `gasLimit` 150001 > voucher max 150000; malformed 212-byte `payerData`; `run(0)` with a `run(1)`
+  voucher (`callDataHash` mismatch); `effectivePriorityFeePerGas > maxFeePerGas`; `gasLimit = 0`.
+
+Raw data: `evidence/decision-matrix.json`. This proves the deployed bytecode enforces the policy
+independently of the Foundry tests.
 
 ## 3. Official ChallengeSponsor boundary evidence (shared Step 2 requirement)
 
 Collected with the official starter kit's `challenge:01` and `challenge:02` exercises against
 `ChallengeSponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B` and `ReferenceApp`
 `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` (verdicts `allPassed: true`). Raw data and
-reproduction commands: `evidence/official-challenge/`.
+provenance: `evidence/official-challenge/` (see its `README.md`; the starter kit's `./lab` scripts
+are not part of this repository).
 
 | Boundary | Tx | Type | Status | Fee bearer | Fee |
 |---|---|---|---|---|---|
@@ -82,37 +107,45 @@ reproduction commands: `evidence/official-challenge/`.
 
 These cover the required boundaries: identity/call isolation, fee attribution and quota accounting,
 the Account B control transaction, and the protocol rule that an approved call whose target reverts
-still consumes sponsor quota.
+still consumes sponsor quota. In addition, this submission includes its own Account B control
+transaction on `VoucherQuotaSponsor` (`0xe430ab8b…6dbb`).
 
 ## 4. Reproducibility
 
 ```bash
-# 1. Contract tests (28 tests: unit, fuzz, parallel write-set proof)
+# 1. Contract tests (49 tests: unit, fuzz, exact-slot parallel write-set proof, admin/ownership)
 npm install
 forge test -vv
 
-# 2. Re-verify the recorded live transactions from chain (read-only; no keys needed beyond RPC)
+# 2. Re-verify the recorded live transactions from chain (read-only; needs only PHAROS_RPC_URL, no keys)
 node scripts/verify-evidence.mjs
 
-# 3. Full re-deployment (optional; requires a funded Atlantic deployer and A/B/C keys in .env)
+# 3. Re-run the read-only eth_call decision matrix (signs one test voucher; sends no transaction)
+node scripts/decision-matrix.mjs
+
+# 4. Full re-deployment (optional; requires a funded Atlantic deployer and A/B/C keys in .env;
+#    configure locks 300 PHRS from the deployer and grants A/B/C 0.005 PHRS each)
 npm run deploy
 npm run configure
 npm run demo
 ```
 
-`node scripts/verify-evidence.mjs` output for this submission:
+`node scripts/verify-evidence.mjs` summary for this submission:
 
 ```
 status: EVIDENCE_VERIFIED
-A-valid-voucher   : ok, status 1, block 34653342, reservedWei 1000000000000000, remainingWei 4000000000000000
-C-spoofed-voucher : ok, status 0, block 34653354, sponsoredLogs 0
-A-replayed-voucher: ok, status 0, block 34653370, sponsoredLogs 0
-voucherUsedOnChain: true
-quotaAfterValidTx : true
+A-valid-voucher          : ok, status 1, block 34655047, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
+C-spoofed-voucher        : ok, status 0, block 34655060, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
+A-replayed-voucher       : ok, status 0, block 34655081, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
+B-control-valid-voucher  : ok, status 1, block 34655104, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
+stateChecks: code present, deploy tx found, selector allowed, vault locked > 299 PHRS,
+             voucherUsed A1/B1 true, A2/C2 false, budgets A=0.004 B=0.004 C=0.005
+allPassed: true
 ```
 
 ## 5. Secret scan
 
-- `.env` is gitignored; only `.env.example` (variable names, empty values) is tracked.
+- `.env` is gitignored and is not present in the repository directory (the local working copy stores
+  it one level above the repo); only `.env.example` (variable names, empty values) is tracked.
 - Repository contains no private keys, mnemonics, keystores or credentials.
 - All addresses in this document are public on-chain addresses.

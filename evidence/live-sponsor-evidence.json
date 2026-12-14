@@ -1,23 +1,42 @@
 {
-  "generatedAt": "2026-12-14T20:52:39.952Z",
+  "generatedAt": "2026-12-14T21:25:38.931Z",
   "network": "Pharos Atlantic Testnet",
   "chainId": 688689,
-  "sponsor": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
-  "sponsorDeployTx": "0x947ff0f89a4f05c23eae33170a608bbcb576a00b4473a73dd11361fbeb798233",
+  "sponsor": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+  "sponsorDeployTx": "0xd337e71963fea5a28cd3b56cfcc94e414d00086bbbc8bdc3c02d098715713a1c",
   "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
   "runSelector": "0xa444f5e9",
+  "callDataHash": "0xd7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227",
   "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
   "authorizer": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
-  "voucher": {
-    "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-    "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
-    "selector": "0xa444f5e9",
-    "maxGasLimit": "150000",
-    "maxFeePerGasWei": "10000000000",
-    "nonce": "1",
-    "payerDataLength": 181,
-    "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be40000000000000000000000000000000000000000000000000000000000000000017f82310033e5cb6b396b8c99722f7eccf3a7f1e98ff7839eff9aaa9959312e940214e06ff79105bc9a92acab00ded4c4be1f68e672f99a845bd624f69784020f1b",
-    "signature": "0x7f82310033e5cb6b396b8c99722f7eccf3a7f1e98ff7839eff9aaa9959312e940214e06ff79105bc9a92acab00ded4c4be1f68e672f99a845bd624f69784020f1b"
+  "vouchers": {
+    "A1": {
+      "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "nonce": "1",
+      "maxGasLimit": "150000",
+      "maxFeePerGasWei": "10000000000",
+      "callDataHash": "0xd7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227",
+      "signature": "0xcbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c",
+      "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c"
+    },
+    "A2": {
+      "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "nonce": "2",
+      "maxGasLimit": "150000",
+      "maxFeePerGasWei": "10000000000",
+      "callDataHash": "0xd7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227",
+      "signature": "0x4a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b",
+      "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+    },
+    "B1": {
+      "sender": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+      "nonce": "1",
+      "maxGasLimit": "150000",
+      "maxFeePerGasWei": "10000000000",
+      "callDataHash": "0xd7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227",
+      "signature": "0x7508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b",
+      "payerData": "0xf61e5ee1b7d09ad704708cfadbef150711c3d7568c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2277508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b"
+    }
   },
   "txGasLimit": "100000",
   "txMaxFeePerGasWei": "10000000000",
@@ -25,35 +44,62 @@
   "cases": [
     {
       "id": "A-valid-voucher",
-      "label": "A + valid EIP-712 voucher",
-      "expectation": "APPROVED (status 0x1)",
+      "label": "A + valid EIP-712 voucher (nonce 1)",
+      "slot": "A",
       "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-      "txHash": "0x6f487c2e32188ee733105fcefadafca21b00292d572404f9d4269fb5b10fb2bb",
-      "explorer": "https://atlantic.pharosscan.xyz/tx/0x6f487c2e32188ee733105fcefadafca21b00292d572404f9d4269fb5b10fb2bb",
+      "expectedApproved": true,
+      "txHash": "0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a",
       "included": true,
       "error": null,
-      "receipt": {
-        "status": 1,
-        "blockNumber": 34653342,
-        "gasUsed": "70288",
-        "effectiveGasPriceWei": "1000000000",
-        "logCount": 1
-      },
+      "voucherPayerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c",
+      "rawTx": "0x53f9017b830a823106808502540be400830186a0948c8bd92385a2945b1c9dc3e6e33b4b24e09c098380a4a444f5e90000000000000000000000000000000000000000000000000000000000000001c0948fd36db43e6a91989f1295ca7e67f4253de9bfceb8d538b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c80a02dad8cc8bc1f2c27e6f6df6aa6087ed1aca3f77d6ed7c7ba0fbd6bb6062c5f5ca04a918fc61f638e0cdf994ca2927f025ccb24f25b186536a8b2cdb1c5b24c6533",
       "decodedTx": {
         "type": "0x53",
-        "nonce": "4",
+        "hash": "0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a",
+        "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "payer": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+        "nonce": "6",
         "gasLimit": "100000",
         "maxFeePerGas": "10000000000",
-        "payer": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
-        "payerDataLength": 181,
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "value": "0",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c",
         "upfrontMaxCostWei": "1000000000000000"
+      },
+      "receipt": {
+        "hash": "0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a",
+        "blockNumber": 34655047,
+        "blockHash": "0x06d13b12281f6c7884aeccb1c421f2583d365361cb801cd98c6e9ce9ee8225f4",
+        "transactionIndex": 0,
+        "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "status": 1,
+        "gasUsed": "71397",
+        "cumulativeGasUsed": "71397",
+        "effectiveGasPriceWei": "1000000000",
+        "contractAddress": null,
+        "logs": [
+          {
+            "address": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+            "topics": [
+              "0x80741d167db12e4cea7c0ca69617ed0fe1c32e7ffe5ac2b0b25363abed04b239",
+              "0x00000000000000000000000038b0becf230c9aa9cbef309d8c79e07d4bb6aa7c",
+              "0x0000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+              "0xa444f5e900000000000000000000000000000000000000000000000000000000"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000038d7ea4c68000000000000000000000000000000000000000000000000000000e35fa931a000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001",
+            "index": 0
+          }
+        ]
       },
       "sponsoredLogs": [
         {
           "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
           "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
           "selector": "0xa444f5e9",
-          "nonce": "4",
+          "nonce": "6",
           "reservedWei": "1000000000000000",
           "remainingWei": "4000000000000000",
           "voucherNonce": "1",
@@ -61,172 +107,377 @@
         }
       ],
       "before": {
-        "block": 34653340,
-        "accountA": {
+        "block": 34655037,
+        "A": {
           "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-          "balanceWei": "19921651000000000",
-          "nonce": 4,
-          "remainingBudgetWei": "5000000000000000",
-          "voucherUsed1": false
+          "balanceWei": "19881243000000000",
+          "nonce": 6,
+          "remainingBudgetWei": "5000000000000000"
         },
-        "accountC": {
-          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-          "balanceWei": "19949880000000000",
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
           "nonce": 2,
-          "remainingBudgetWei": "0"
+          "remainingBudgetWei": "5000000000000000"
         },
-        "sponsor": {
-          "registryLockedWei": "300000000000000000000"
-        }
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19912318000000000",
+          "nonce": 3,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": false,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "300000000000000000000"
       },
       "after": {
-        "block": 34653347,
-        "accountA": {
+        "block": 34655052,
+        "A": {
           "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-          "balanceWei": "19921651000000000",
-          "nonce": 5,
-          "remainingBudgetWei": "4000000000000000",
-          "voucherUsed1": true
+          "balanceWei": "19881243000000000",
+          "nonce": 7,
+          "remainingBudgetWei": "4000000000000000"
         },
-        "accountC": {
-          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-          "balanceWei": "19949880000000000",
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
           "nonce": 2,
-          "remainingBudgetWei": "0"
+          "remainingBudgetWei": "5000000000000000"
         },
-        "sponsor": {
-          "registryLockedWei": "299999929712000000000"
-        }
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19912318000000000",
+          "nonce": 3,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
       }
     },
     {
       "id": "C-spoofed-voucher",
-      "label": "C + A voucher (sender mismatch)",
-      "expectation": "DECLINED (status 0x0)",
+      "label": "C + A's unused voucher (nonce 2, sender mismatch)",
+      "slot": "C",
       "sender": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-      "txHash": "0xc288ea55c7f9fec56fd09a47ce4fe7a3ce0e2a8a63cb0e1a671aa76c2229866e",
-      "explorer": "https://atlantic.pharosscan.xyz/tx/0xc288ea55c7f9fec56fd09a47ce4fe7a3ce0e2a8a63cb0e1a671aa76c2229866e",
+      "expectedApproved": false,
+      "txHash": "0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545",
       "included": true,
       "error": null,
-      "receipt": {
-        "status": 0,
-        "blockNumber": 34653354,
-        "gasUsed": "37562",
-        "effectiveGasPriceWei": "1000000000",
-        "logCount": 0
-      },
+      "voucherPayerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b",
+      "rawTx": "0x53f9017b830a823103808502540be400830186a0948c8bd92385a2945b1c9dc3e6e33b4b24e09c098380a4a444f5e90000000000000000000000000000000000000000000000000000000000000001c0948fd36db43e6a91989f1295ca7e67f4253de9bfceb8d538b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b80a044a480acbd7174c2bff905746e3120daf7c853044a52a468db3d45317c963034a038631789e765b620d27183b517c6f7268720425be87888859a901cc75c6240a6",
       "decodedTx": {
         "type": "0x53",
-        "nonce": "2",
+        "hash": "0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545",
+        "sender": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+        "payer": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+        "nonce": "3",
         "gasLimit": "100000",
         "maxFeePerGas": "10000000000",
-        "payer": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
-        "payerDataLength": 181,
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "value": "0",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b",
         "upfrontMaxCostWei": "1000000000000000"
+      },
+      "receipt": {
+        "hash": "0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545",
+        "blockNumber": 34655060,
+        "blockHash": "0x13f829aae4776a46b7c21722f970db5f01e241768903f50df1eab4b2337fa99e",
+        "transactionIndex": 0,
+        "from": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "status": 0,
+        "gasUsed": "38498",
+        "cumulativeGasUsed": "38498",
+        "effectiveGasPriceWei": "1000000000",
+        "contractAddress": null,
+        "logs": []
       },
       "sponsoredLogs": [],
       "before": {
-        "block": 34653351,
-        "accountA": {
+        "block": 34655057,
+        "A": {
           "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-          "balanceWei": "19921651000000000",
-          "nonce": 5,
-          "remainingBudgetWei": "4000000000000000",
-          "voucherUsed1": true
+          "balanceWei": "19881243000000000",
+          "nonce": 7,
+          "remainingBudgetWei": "4000000000000000"
         },
-        "accountC": {
-          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-          "balanceWei": "19949880000000000",
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
           "nonce": 2,
-          "remainingBudgetWei": "0"
+          "remainingBudgetWei": "5000000000000000"
         },
-        "sponsor": {
-          "registryLockedWei": "299999929712000000000"
-        }
-      },
-      "after": {
-        "block": 34653359,
-        "accountA": {
-          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-          "balanceWei": "19921651000000000",
-          "nonce": 5,
-          "remainingBudgetWei": "4000000000000000",
-          "voucherUsed1": true
-        },
-        "accountC": {
+        "C": {
           "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
           "balanceWei": "19912318000000000",
           "nonce": 3,
-          "remainingBudgetWei": "0"
+          "remainingBudgetWei": "5000000000000000"
         },
-        "sponsor": {
-          "registryLockedWei": "299999929712000000000"
-        }
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
+      },
+      "after": {
+        "block": 34655065,
+        "A": {
+          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+          "balanceWei": "19881243000000000",
+          "nonce": 7,
+          "remainingBudgetWei": "4000000000000000"
+        },
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
+          "nonce": 2,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19873820000000000",
+          "nonce": 4,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
       }
     },
     {
       "id": "A-replayed-voucher",
-      "label": "A + replayed voucher nonce",
-      "expectation": "DECLINED (status 0x0)",
+      "label": "A + replayed voucher (nonce 1)",
+      "slot": "A",
       "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-      "txHash": "0xbf3854c9bad89203093f1c169a9f3a99f3a6f72ff4c90e19f7be8d9f0896c9ca",
-      "explorer": "https://atlantic.pharosscan.xyz/tx/0xbf3854c9bad89203093f1c169a9f3a99f3a6f72ff4c90e19f7be8d9f0896c9ca",
+      "expectedApproved": false,
+      "txHash": "0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac",
       "included": true,
       "error": null,
-      "receipt": {
-        "status": 0,
-        "blockNumber": 34653370,
-        "gasUsed": "40408",
-        "effectiveGasPriceWei": "1000000000",
-        "logCount": 0
-      },
+      "voucherPayerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c",
+      "rawTx": "0x53f9017b830a823107808502540be400830186a0948c8bd92385a2945b1c9dc3e6e33b4b24e09c098380a4a444f5e90000000000000000000000000000000000000000000000000000000000000001c0948fd36db43e6a91989f1295ca7e67f4253de9bfceb8d538b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c80a0a21a9d4a572256505b5fc2e654a4f158f5352ef9c2284c086b93e5a1ba117643a0032dd1e88bd2d8f20f10a8e88264c957d9e8503899af9d7723fba792869d7c90",
       "decodedTx": {
         "type": "0x53",
-        "nonce": "5",
+        "hash": "0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac",
+        "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "payer": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+        "nonce": "7",
         "gasLimit": "100000",
         "maxFeePerGas": "10000000000",
-        "payer": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
-        "payerDataLength": 181,
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "value": "0",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "payerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d227cbd625d7f9af49387a75fe3c96006fd8cbc63e588fb0f1e43254eb51b0d02bc03042ac04c37dc70b8ad89eea2791d96b0887625ac70cc9c7fabd9eeab0f75f001c",
         "upfrontMaxCostWei": "1000000000000000"
+      },
+      "receipt": {
+        "hash": "0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac",
+        "blockNumber": 34655081,
+        "blockHash": "0x8e6659dfe04f3cf8b740a9126c92591679465f6c795fd510e6ea79bbac20775a",
+        "transactionIndex": 0,
+        "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "status": 0,
+        "gasUsed": "41520",
+        "cumulativeGasUsed": "41520",
+        "effectiveGasPriceWei": "1000000000",
+        "contractAddress": null,
+        "logs": []
       },
       "sponsoredLogs": [],
       "before": {
-        "block": 34653364,
-        "accountA": {
-          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-          "balanceWei": "19921651000000000",
-          "nonce": 5,
-          "remainingBudgetWei": "4000000000000000",
-          "voucherUsed1": true
-        },
-        "accountC": {
-          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-          "balanceWei": "19912318000000000",
-          "nonce": 3,
-          "remainingBudgetWei": "0"
-        },
-        "sponsor": {
-          "registryLockedWei": "299999929712000000000"
-        }
-      },
-      "after": {
-        "block": 34653376,
-        "accountA": {
+        "block": 34655072,
+        "A": {
           "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
           "balanceWei": "19881243000000000",
-          "nonce": 6,
-          "remainingBudgetWei": "4000000000000000",
-          "voucherUsed1": true
+          "nonce": 7,
+          "remainingBudgetWei": "4000000000000000"
         },
-        "accountC": {
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
+          "nonce": 2,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "C": {
           "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
-          "balanceWei": "19912318000000000",
-          "nonce": 3,
-          "remainingBudgetWei": "0"
+          "balanceWei": "19873820000000000",
+          "nonce": 4,
+          "remainingBudgetWei": "5000000000000000"
         },
-        "sponsor": {
-          "registryLockedWei": "299999929712000000000"
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
+      },
+      "after": {
+        "block": 34655087,
+        "A": {
+          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+          "balanceWei": "19839723000000000",
+          "nonce": 8,
+          "remainingBudgetWei": "4000000000000000"
+        },
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
+          "nonce": 2,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19873820000000000",
+          "nonce": 4,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
+      }
+    },
+    {
+      "id": "B-control-valid-voucher",
+      "label": "B + valid EIP-712 voucher (nonce 1, control)",
+      "slot": "B",
+      "sender": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+      "expectedApproved": true,
+      "txHash": "0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb",
+      "included": true,
+      "error": null,
+      "voucherPayerData": "0xf61e5ee1b7d09ad704708cfadbef150711c3d7568c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2277508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b",
+      "rawTx": "0x53f9017b830a823102808502540be400830186a0948c8bd92385a2945b1c9dc3e6e33b4b24e09c098380a4a444f5e90000000000000000000000000000000000000000000000000000000000000001c0948fd36db43e6a91989f1295ca7e67f4253de9bfceb8d5f61e5ee1b7d09ad704708cfadbef150711c3d7568c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2277508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b01a0e947e74dcd3674a99f9b915537297ba1c67c6b3551261a5967677774fa87b7caa06121abd814bfd592b9bb30ccc9994e6e94cd5668f9b06a3814771aa90991c3be",
+      "decodedTx": {
+        "type": "0x53",
+        "hash": "0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb",
+        "sender": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+        "payer": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+        "nonce": "2",
+        "gasLimit": "100000",
+        "maxFeePerGas": "10000000000",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "value": "0",
+        "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+        "payerData": "0xf61e5ee1b7d09ad704708cfadbef150711c3d7568c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2277508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b",
+        "upfrontMaxCostWei": "1000000000000000"
+      },
+      "receipt": {
+        "hash": "0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb",
+        "blockNumber": 34655104,
+        "blockHash": "0x6b871a4d66e34c7ca5c1d8d6c7081a9a2b2152e0c7bddb4b502d045f9d3cf6cb",
+        "transactionIndex": 0,
+        "from": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "status": 1,
+        "gasUsed": "71401",
+        "cumulativeGasUsed": "71401",
+        "effectiveGasPriceWei": "1000000000",
+        "contractAddress": null,
+        "logs": [
+          {
+            "address": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+            "topics": [
+              "0x80741d167db12e4cea7c0ca69617ed0fe1c32e7ffe5ac2b0b25363abed04b239",
+              "0x000000000000000000000000f61e5ee1b7d09ad704708cfadbef150711c3d756",
+              "0x0000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+              "0xa444f5e900000000000000000000000000000000000000000000000000000000"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000038d7ea4c68000000000000000000000000000000000000000000000000000000e35fa931a000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001",
+            "index": 0
+          }
+        ]
+      },
+      "sponsoredLogs": [
+        {
+          "sender": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+          "selector": "0xa444f5e9",
+          "nonce": "2",
+          "reservedWei": "1000000000000000",
+          "remainingWei": "4000000000000000",
+          "voucherNonce": "1",
+          "voucherChecked": true
         }
+      ],
+      "before": {
+        "block": 34655094,
+        "A": {
+          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+          "balanceWei": "19839723000000000",
+          "nonce": 8,
+          "remainingBudgetWei": "4000000000000000"
+        },
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
+          "nonce": 2,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19873820000000000",
+          "nonce": 4,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": false,
+          "C2": false
+        },
+        "registryLockedWei": "299999928603000000000"
+      },
+      "after": {
+        "block": 34655109,
+        "A": {
+          "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+          "balanceWei": "19839723000000000",
+          "nonce": 8,
+          "remainingBudgetWei": "4000000000000000"
+        },
+        "B": {
+          "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+          "balanceWei": "19979000000000000",
+          "nonce": 3,
+          "remainingBudgetWei": "4000000000000000"
+        },
+        "C": {
+          "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+          "balanceWei": "19873820000000000",
+          "nonce": 4,
+          "remainingBudgetWei": "5000000000000000"
+        },
+        "voucherUsed": {
+          "A1": true,
+          "A2": false,
+          "B1": true,
+          "C2": false
+        },
+        "registryLockedWei": "299999857202000000000"
       }
     }
   ],
@@ -234,13 +485,24 @@
     "aApproved": true,
     "aQuotaReservedExactly": true,
     "aPaidNoGas": true,
+    "aSponsorPaid": true,
     "aVoucherMarkedUsed": true,
+    "cHadBudgetBefore": true,
     "cDeclined": true,
     "cPaidOwnGas": true,
-    "cDidNotTouchABudget": true,
+    "cBudgetUntouched": true,
+    "cDidNotTouchA": true,
+    "cDidNotConsumeVoucher": true,
+    "cSponsorVaultUntouched": true,
     "aReplayDeclined": true,
     "aReplayPaidOwnGas": true,
-    "aReplayDidNotTouchBudget": true
+    "aReplayBudgetUntouched": true,
+    "aReplayVaultUntouched": true,
+    "bApproved": true,
+    "bQuotaReservedExactly": true,
+    "bPaidNoGas": true,
+    "bSponsorPaid": true,
+    "bVoucherMarkedUsed": true
   },
   "allPassed": true
 }

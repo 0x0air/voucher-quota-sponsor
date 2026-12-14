@@ -1,33 +1,45 @@
 {
-  "configuredAt": "2026-12-14T20:51:51.489Z",
+  "configuredAt": "2026-12-14T21:24:13.932Z",
   "transactions": [
     {
       "step": "setTargetSelector(ReferenceApp, run)",
-      "txHash": "0xe9472c217baec5bd1ef1658e0c7e4a7a8b4604eef18d796ee9c767ba18aa24cc",
-      "blockNumber": 34653287,
+      "txHash": "0x45db0297900fd4c1ebfa7fc16219ed618b63e0fd46fa7085db60a2b3846de908",
+      "blockNumber": 34654963,
       "gasUsed": "48714"
     },
     {
       "step": "setVaultMaxGasPrice(10 gwei)",
-      "txHash": "0x16db0cc727678c3a81eef779a6fe0a541baed489e553ea0a0a544d0f02ff124b",
-      "blockNumber": 34653296,
+      "txHash": "0xcfd38d5dbda40adaa202de6e01569eb15c499b8177f656138e815afb0be63d74",
+      "blockNumber": 34654973,
       "gasUsed": "59576"
     },
     {
       "step": "fundAndLock(300 PHRS)",
-      "txHash": "0xae2b0c282a8bd3a574a407cb3b6a7d98f5b3990a1a7399e1d4a6fa1e80eddcfa",
-      "blockNumber": 34653304,
+      "txHash": "0x0e72be0c154b5fd35a87c99fe03acc6486253b58eae21c6e2a370dbe34cab833",
+      "blockNumber": 34654982,
       "gasUsed": "69945"
     },
     {
       "step": "grantBudget(A, 0.005 PHRS)",
-      "txHash": "0x610228a4a566d077a6542b6f13e568e325373ad09c497411135356039af74912",
-      "blockNumber": 34653314,
-      "gasUsed": "70222"
+      "txHash": "0xb303198cac77289207074c8429d380d79e4d9400dc5def152515ea2fd4ef5fc3",
+      "blockNumber": 34654995,
+      "gasUsed": "70244"
+    },
+    {
+      "step": "grantBudget(B, 0.005 PHRS)",
+      "txHash": "0x45bfde783fbf6798d521dc957f012624fa5aa5b5e8d0e587b429dede1478c563",
+      "blockNumber": 34655005,
+      "gasUsed": "70244"
+    },
+    {
+      "step": "grantBudget(C, 0.005 PHRS)",
+      "txHash": "0x0ef2cf5f64b3950489e5791a5ab8729e2ed322f34989508003d06cd116a13711",
+      "blockNumber": 34655015,
+      "gasUsed": "70244"
     }
   ],
   "state": {
-    "sponsor": "0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2",
+    "sponsor": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
     "paused": false,
     "voucherRequired": true,
     "maxGasLimitPerTx": "200000",
@@ -36,9 +48,25 @@
     "registryMaxGasPriceWei": "10000000000",
     "registryLockedWei": "300000000000000000000",
     "registryLockedPhrs": "300.0",
-    "accountA": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
-    "accountAGranted": true,
-    "accountARemainingWei": "5000000000000000",
-    "accountARemainingPhrs": "0.005"
+    "accounts": {
+      "A": {
+        "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "granted": true,
+        "remainingWei": "5000000000000000",
+        "remainingPhrs": "0.005"
+      },
+      "B": {
+        "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+        "granted": true,
+        "remainingWei": "5000000000000000",
+        "remainingPhrs": "0.005"
+      },
+      "C": {
+        "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+        "granted": true,
+        "remainingWei": "5000000000000000",
+        "remainingPhrs": "0.005"
+      }
+    }
   }
 }

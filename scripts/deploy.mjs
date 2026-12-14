@@ -3,6 +3,7 @@
 import { ethers } from 'ethers';
 import {
   artifact,
+  assertChain,
   CHAIN_ID,
   explorerTx,
   loadEnv,
@@ -17,8 +18,7 @@ const MAX_FEE_PER_GAS = 10_000_000_000n; // 10 gwei
 async function main() {
   const env = loadEnv();
   const deployer = walletFor(env, 'PRIVATE_KEY_DEPLOYER');
-  const net = await deployer.provider.getNetwork();
-  if (net.chainId !== CHAIN_ID) throw new Error('unexpected chainId ' + net.chainId);
+  await assertChain(deployer.provider);
 
   const { abi, bytecode } = artifact();
   const factory = new ethers.ContractFactory(abi, bytecode.object, deployer);

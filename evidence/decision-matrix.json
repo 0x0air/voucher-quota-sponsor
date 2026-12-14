@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-14T21:26:02.345Z",
+  "network": "Pharos Atlantic Testnet",
+  "chainId": 688689,
+  "sponsor": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+  "blockNumber": 34655129,
+  "method": "eth_call willPay(PaymentContext) at blockNumber (no state change, no transaction)",
+  "freshVoucherNonce": 2,
+  "freshVoucherPayerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b",
+  "run0VoucherPayerData": "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be400000000000000000000000000000000000000000000000000000000000000000306bca29af0c969d45abe699c81ff362c08b08e90b6a12cacd1c3acc9546bf4f06c63713d356aa355c92758a05b7c481c14873936990888e07a42e93e362339c21bed3afdf3e0cb2cd6b20d34223f0e50ebca16f668c05b8d477849579c43c7a31c",
+  "cases": [
+    {
+      "id": "A-valid-voucher-nonce2",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": true,
+      "result": true,
+      "pass": true,
+      "note": "fresh voucher (nonce 2) for run(1), within caps",
+      "error": null
+    },
+    {
+      "id": "C-uses-A-voucher",
+      "from": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "C has a 0.005 PHRS budget, so the decline is sender mismatch (voucher.sender=A != C)",
+      "error": null
+    },
+    {
+      "id": "A-replayed-voucher-nonce1",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "nonce 1 already consumed on-chain",
+      "error": null
+    },
+    {
+      "id": "A-wrong-calldata-same-selector",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "voucher signed for run(1); call is run(2) with the same selector -> callDataHash mismatch",
+      "error": null
+    },
+    {
+      "id": "A-wrong-selector",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "selector 0xdeadbeef not allowlisted",
+      "error": null
+    },
+    {
+      "id": "A-nonzero-value",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "value = 1 wei",
+      "error": null
+    },
+    {
+      "id": "A-gaslimit-over-policy-cap",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "gasLimit 200001 > 200000",
+      "error": null
+    },
+    {
+      "id": "A-maxfee-over-policy-cap",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "maxFeePerGas 10 gwei + 1",
+      "error": null
+    },
+    {
+      "id": "A-gas-over-voucher-max",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "gasLimit 150001 > voucher max 150000",
+      "error": null
+    },
+    {
+      "id": "A-malformed-payerdata",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "212-byte payerData (expected 213)",
+      "error": null
+    },
+    {
+      "id": "A-run0-with-run1-voucher",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "run(0) with a voucher signed for run(1) -> callDataHash mismatch blocks the revert-prone call",
+      "error": null
+    },
+    {
+      "id": "A-run0-voucher-for-run0",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": true,
+      "result": true,
+      "pass": true,
+      "note": "policy approves when the authorizer explicitly signs run(0); the target revert is a target-level outcome",
+      "error": null
+    },
+    {
+      "id": "A-effective-priority-over-max-fee",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "effectivePriorityFeePerGas > maxFeePerGas",
+      "error": null
+    },
+    {
+      "id": "A-zero-gaslimit",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "gasLimit = 0",
+      "error": null
+    }
+  ],
+  "allPassed": true
+}

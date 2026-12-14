@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Configures the deployed sponsor: allowlist ReferenceApp.run, cap gas price, lock the water level,
-// and grant Account A a small budget for the live demonstration.
+// and grant A / B / C small budgets for the live demonstration (C has a budget on purpose, so a
+// declined C spoof proves identity isolation rather than insufficient budget).
 import { ethers } from 'ethers';
 import {
   artifact,
+  assertChain,
   explorerTx,
   fmt,
   loadEnv,
@@ -17,7 +19,7 @@ import {
 
 const MAX_FEE_PER_GAS = 10_000_000_000n; // 10 gwei
 const LOCK_TARGET = ethers.parseEther('300'); // 300 PHRS; water level at 10 gwei is ~200
-const BUDGET_A = ethers.parseEther('0.005'); // 5 sponsored run(1) calls at 100k gas * 10 gwei
+const BUDGET = ethers.parseEther('0.005'); // 5 sponsored calls at 100k gas * 10 gwei
 
 const REGISTRY_ABI = [
   'function maxGasPriceOf(address) view returns (uint256)',
@@ -35,7 +37,12 @@ async function send(label, txPromise, log) {
 async function main() {
   const env = loadEnv();
   const deployer = walletFor(env, 'PRIVATE_KEY_DEPLOYER');
-  const accountA = walletFor(env, 'PRIVATE_KEY_A');
+  await assertChain(deployer.provider);
+  const accounts = {
+    A: walletFor(env, 'PRIVATE_KEY_A'),
+    B: walletFor(env, 'PRIVATE_KEY_B'),
+    C: walletFor(env, 'PRIVATE_KEY_C'),
+  };
   const dep = readDeployment();
   const { abi } = artifact();
   const sponsor = new ethers.Contract(dep.address, abi, deployer);
@@ -57,8 +64,21 @@ async function main() {
     await send('fundAndLock(300 PHRS)', sponsor.fundAndLock({ value: LOCK_TARGET - locked }), log);
   }
 
-  if (!(await sponsor.granted(accountA.address))) {
-    await send('grantBudget(A, 0.005 PHRS)', sponsor.grantBudget(accountA.address, BUDGET_A), log);
+  for (const slot of ['A', 'B', 'C']) {
+    if (!(await sponsor.granted(accounts[slot].address))) {
+      await send(`grantBudget(${slot}, 0.005 PHRS)`, sponsor.grantBudget(accounts[slot].address, BUDGET), log);
+    }
+  }
+
+  const accountState = {};
+  for (const slot of ['A', 'B', 'C']) {
+    const addr = accounts[slot].address;
+    accountState[slot] = {
+      address: addr,
+      granted: await sponsor.granted(addr),
+      remainingWei: (await sponsor.remainingBudgetWei(addr)).toString(),
+      remainingPhrs: fmt(await sponsor.remainingBudgetWei(addr)),
+    };
   }
 
   const state = {
@@ -71,14 +91,17 @@ async function main() {
     registryMaxGasPriceWei: (await registry.maxGasPriceOf(dep.address)).toString(),
     registryLockedWei: (await registry.lockedBalanceOf(dep.address)).toString(),
     registryLockedPhrs: fmt(await registry.lockedBalanceOf(dep.address)),
-    accountA: accountA.address,
-    accountAGranted: await sponsor.granted(accountA.address),
-    accountARemainingWei: (await sponsor.remainingBudgetWei(accountA.address)).toString(),
-    accountARemainingPhrs: fmt(await sponsor.remainingBudgetWei(accountA.address)),
+    accounts: accountState,
   };
   writeJson('deployments/atlantic-config.json', { configuredAt: new Date().toISOString(), transactions: log, state });
 
-  console.log(JSON.stringify({ status: 'CONFIGURED', transactions: log, state, explorer: log.map((t) => explorerTx(t.txHash)) }, null, 2));
+  console.log(
+    JSON.stringify(
+      { status: 'CONFIGURED', transactions: log, state, explorer: log.map((t) => explorerTx(t.txHash)) },
+      null,
+      2
+    )
+  );
 }
 
 main().catch((e) => {

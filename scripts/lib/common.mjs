@@ -19,8 +19,13 @@ if (RUN_SELECTOR.toLowerCase() !== '0xa444f5e9') {
 
 export function loadEnv() {
   const out = {};
-  const p = path.join(ROOT, '.env');
-  if (fs.existsSync(p)) {
+  const candidates = [
+    process.env.PHAROS_ENV_FILE,
+    path.join(ROOT, '.env'),
+    path.join(ROOT, '..', '.env.voucher-quota-sponsor'),
+  ].filter(Boolean);
+  const p = candidates.find((c) => fs.existsSync(c));
+  if (p) {
     for (const line of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
       const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
       if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
@@ -45,7 +50,16 @@ export function getRpcUrl(env) {
 }
 
 export function getProvider(env) {
-  return new ethers.JsonRpcProvider(getRpcUrl(env), Number(CHAIN_ID), { staticNetwork: true });
+  return new ethers.JsonRpcProvider(getRpcUrl(env));
+}
+
+/** Queries the real chain id from the RPC and refuses to continue on any other chain. */
+export async function assertChain(provider) {
+  const net = await provider.getNetwork();
+  if (net.chainId !== CHAIN_ID) {
+    throw new Error('unexpected chainId ' + net.chainId + ' (expected ' + CHAIN_ID + ')');
+  }
+  return net;
 }
 
 export function requireKey(env, name) {

@@ -9,7 +9,10 @@
     "test": "forge test -vv",
     "deploy": "node scripts/deploy.mjs",
     "configure": "node scripts/configure.mjs",
-    "demo": "node scripts/live-demo.mjs"
+    "demo": "node scripts/live-demo.mjs",
+    "decision-matrix": "node scripts/decision-matrix.mjs",
+    "verify-evidence": "node scripts/verify-evidence.mjs",
+    "voucher": "node scripts/issue-voucher.mjs"
   },
   "dependencies": {
     "ethers": "6.17.0"

@@ -8,10 +8,34 @@ allowlists, per-call gas and fee caps, per-sender quotas, and **EIP-712 vouchers
 `payerData`**. Every write on the sponsorship path is keyed by `msg.sender`, so transactions from
 different senders never touch a shared storage slot and stay parallel.
 
-- **Contract (deployed):** [`0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2`](https://atlantic.pharosscan.xyz/address/0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2)
-- **Deploy tx:** [`0x947ff0f8…8233`](https://atlantic.pharosscan.xyz/tx/0x947ff0f89a4f05c23eae33170a608bbcb576a00b4473a73dd11361fbeb798233) (block `34653259`)
+- **Contract (deployed):** [`0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce`](https://atlantic.pharosscan.xyz/address/0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce)
+- **Deploy tx:** [`0xd337e719…3a1c`](https://atlantic.pharosscan.xyz/tx/0xd337e71963fea5a28cd3b56cfcc94e414d00086bbbc8bdc3c02d098715713a1c) (block `34654922`)
 - **Explorer:** https://atlantic.pharosscan.xyz
 - **License:** Apache-2.0
+
+---
+
+## Why this submission stands out
+
+- **EIP-712 exact-call voucher layer**: a per-transaction authorization bound to sender, target,
+  selector, gas/fee caps, `keccak256(callData)` and a single-use per-sender nonce, signed by a
+  rotatable `authorizer`. Budgets alone only answer "how much can this sender spend"; vouchers
+  answer "which exact calldata is approved" — e.g. a voucher for `run(1)` cannot be reused for
+  `run(0)` even though both share selector `0xa444f5e9`.
+- **Provable parallel safety**: not a claim — `test_ParallelWriteSetsAreDisjoint` records storage
+  accesses with `vm.record()` and asserts `willPay` writes exactly `remainingBudgetWei[sender]`
+  (slot 5) and `voucherUsed[sender][nonce]` (slot 7), with disjoint write sets across senders.
+- **Deterministic by construction**: no `block.timestamp` / `block.number` / `blockhash`, no
+  external calls (only the `ecrecover` precompile); fixed 213-byte `payerData` parsing that returns
+  `false` instead of reverting on any malformed input (fuzz-tested with arbitrary bytes).
+- **Self-funded live sponsor**: 300 PHRS locked in `SponsorRegistry`, four real `0x53`
+  transactions (A valid voucher, C with A's unused voucher, A replay, B control) with full fee
+  attribution, plus a 14-case read-only `eth_call` decision matrix executed against the deployed
+  bytecode.
+- **Shared Step 2 evidence**: official ChallengeSponsor `challenge:01` / `challenge:02` and the
+  Account B control transaction.
+- **49 Foundry tests**: unit, fuzz, exact-slot parallel proof, ownership/operator matrix, admin
+  and vault-exit flow.
 
 ---
 
@@ -28,7 +52,7 @@ different senders never touch a shared storage slot and stay parallel.
 | 5 | `target` + 4-byte `selector` allowlisted | Only the intended contract function can be sponsored. |
 | 6 | `0 < ctx.gasLimit <= maxGasLimitPerTx` | Blocks gas-limit griefing (reservation is `gasLimit * maxFeePerGas`). |
 | 7 | `ctx.maxFeePerGas <= maxFeePerGasCap` | Hard fee ceiling. |
-| 8 | valid EIP-712 voucher in `payerData` (when `voucherRequired`) | Binds this exact sender, target, selector, gas/fee caps and a single-use nonce to an off-chain `authorizer` signature. |
+| 8 | valid EIP-712 voucher in `payerData` (when `voucherRequired`) | Binds this exact sender, target, selector, gas/fee caps, `keccak256(callData)` and a single-use nonce to an off-chain `authorizer` signature. |
 | 9 | `remainingBudgetWei[msg.sender] >= gasLimit * maxFeePerGas` | Per-sender budget; reserved upfront. |
 
 Declines **return `false`** (never revert), so `eth_call` previews see a clean decision. Malformed
@@ -43,15 +67,16 @@ that is the protocol rule, demonstrated on-chain by the official ChallengeSponso
 
 ### Parallel-execution safety
 
-`willPay` writes exactly two per-sender slots:
+`willPay` writes only per-sender slots:
 
-- `remainingBudgetWei[msg.sender]`
-- `voucherUsed[msg.sender][voucherNonce]`
+- `remainingBudgetWei[msg.sender]` — always
+- `voucherUsed[msg.sender][voucherNonce]` — only in voucher mode (one write in direct mode)
 
 Configuration is read-only during `willPay`. No global counter, no `lastSponsoredBlock`, no shared
 slot. `test/VoucherQuotaSponsor.t.sol::test_ParallelWriteSetsAreDisjoint` records storage accesses
-with `vm.record()` / `vm.accesses()` and asserts that Account A's and Account B's write sets are
-disjoint (exactly two writes each).
+with `vm.record()` / `vm.accesses()` and asserts the voucher-mode write set is exactly
+`remainingBudgetWei[sender]` (slot 5) and `voucherUsed[sender][nonce]` (slot 7), with disjoint sets
+across senders.
 
 ### Determinism
 
@@ -76,10 +101,11 @@ Domain:
 Types:
 
 ```
-Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256 maxFeePerGas,uint256 nonce)
+Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256 maxFeePerGas,uint256 nonce,bytes32 callDataHash)
 ```
 
-`payerData` is a fixed **181-byte** packed payload (no ABI padding):
+`callDataHash = keccak256(callData)` binds the voucher to the exact calldata (not just the 4-byte
+selector). `payerData` is a fixed **213-byte** packed payload (no ABI padding):
 
 | Offset | Size | Field |
 |---|---|---|
@@ -89,20 +115,22 @@ Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256
 | 44 | 8 | `uint64 maxGasLimit` |
 | 52 | 32 | `uint256 maxFeePerGas` |
 | 84 | 32 | `uint256 nonce` |
-| 116 | 32 | `bytes32 r` |
-| 148 | 32 | `bytes32 s` |
-| 180 | 1 | `uint8 v` (27/28, EIP-2 low-s enforced) |
+| 116 | 32 | `bytes32 callDataHash = keccak256(callData)` |
+| 148 | 32 | `bytes32 r` |
+| 180 | 32 | `bytes32 s` |
+| 212 | 1 | `uint8 v` (27/28, EIP-2 low-s enforced) |
 
-The contract requires the voucher's `sender`, `target`, `selector` to match the context, and
-`ctx.gasLimit <= voucher.maxGasLimit`, `ctx.maxFeePerGas <= voucher.maxFeePerGas`. Each
-`sender` + `nonce` pair can be consumed once.
+The contract requires the voucher's `sender`, `target`, `selector` to match the context,
+`keccak256(callData) == voucher.callDataHash`, and `ctx.gasLimit <= voucher.maxGasLimit`,
+`ctx.maxFeePerGas <= voucher.maxFeePerGas`. Each `sender` + `nonce` pair can be consumed once.
 
 Issue a voucher offline:
 
 ```bash
 node scripts/issue-voucher.mjs \
   --sender 0x... --target 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983 \
-  --selector 0xa444f5e9 --max-gas 150000 --max-fee-gwei 10 --nonce 1
+  --data 0xa444f5e90000000000000000000000000000000000000000000000000000000000000001 \
+  --max-gas 150000 --max-fee-gwei 10 --nonce 1
 ```
 
 ---
@@ -112,15 +140,17 @@ node scripts/issue-voucher.mjs \
 ```
 src/VoucherQuotaSponsor.sol        # policy contract (ISponsor implementation)
 src/interfaces/ISponsor.sol        # official 8-field PaymentContext + registry ABI
-test/VoucherQuotaSponsor.t.sol     # 28 Foundry tests (unit, fuzz, parallel-write proof)
+test/VoucherQuotaSponsor.t.sol     # 49 Foundry tests (unit, fuzz, parallel-write proof)
 test/mocks/MockSponsorRegistry.sol
 scripts/deploy.mjs                 # deploy to Atlantic
-scripts/configure.mjs              # allowlist + gas cap + lock 300 PHRS + grant A budget
-scripts/live-demo.mjs              # 3 live 0x53 cases against the deployed sponsor
-scripts/verify-evidence.mjs        # read-only re-verification of the recorded txs
+scripts/configure.mjs              # allowlist + gas cap + lock 300 PHRS + grant A/B/C budgets
+scripts/live-demo.mjs              # 4 live 0x53 cases (A valid, C spoof, A replay, B control)
+scripts/decision-matrix.mjs        # read-only eth_call decision matrix at a stated block
+scripts/verify-evidence.mjs        # read-only re-verification of the recorded txs (no keys needed)
 scripts/issue-voucher.mjs          # offline EIP-712 voucher issuer
 scripts/lib/sponsored_tx.js        # 0x53 RLP encoder (vendored from official starter kit, Apache-2.0)
 evidence/live-sponsor-evidence.json
+evidence/decision-matrix.json      # eth_call decisions against the deployed bytecode (no tx)
 evidence/official-challenge/       # ChallengeSponsor boundary evidence (challenge 01/02 + B control)
 deployments/atlantic.json          # deploy record
 deployments/atlantic-config.json   # configuration txs and state
@@ -137,31 +167,52 @@ Requirements: Node >= 18.18, [Foundry](https://book.getfoundry.sh/) (`forge`), a
 ```bash
 cp .env.example .env        # fill PRIVATE_KEY_DEPLOYER / _A / _B / _C; NEVER commit .env
 npm install
-forge test -vv              # 28 tests
+forge test -vv              # 49 tests
 npm run deploy              # writes deployments/atlantic.json
-npm run configure           # allowlist, cap, lock 300 PHRS, grant A 0.005 PHRS
-npm run demo                # live 0x53: A valid / C spoof / A replay
-node scripts/verify-evidence.mjs
+npm run configure           # allowlist, cap, lock 300 PHRS, grant A/B/C 0.005 PHRS each
+npm run demo                # live 0x53: A valid / C spoof / A replay / B control
+node scripts/decision-matrix.mjs   # read-only eth_call matrix (authorizer key only signs a test voucher)
+node scripts/verify-evidence.mjs   # read-only; needs only PHAROS_RPC_URL (no private keys)
 ```
+
+Reproduction notes:
+
+- `verify-evidence.mjs` and the `eth_call` matrix are read-only; only `PHAROS_RPC_URL` is required.
+  The matrix script additionally signs one fresh voucher (nonce 2) with `PRIVATE_KEY_DEPLOYER` to
+  exercise the approve path; it never broadcasts a transaction.
+- `configure.mjs` locks **300 PHRS** from the deployer wallet (water level at 10 gwei is ~200 PHRS);
+  use a funded Atlantic deployer or adjust `LOCK_TARGET`.
+- `live-demo.mjs` is a one-shot script against a fresh deployment: voucher nonce 1 is consumed by
+  the first run, so a second run on the same contract will (correctly) decline. Redeploy or issue a
+  new voucher nonce.
+- Scripts enforce the official public RPC host `atlantic.dplabs-internal.com` (no arbitrary URLs).
 
 ---
 
 ## Live on-chain evidence (our sponsor, Atlantic `688689`)
 
-Deployed at `0x0B745CC07bD5837f2Aec5564Dd0EC2eA8F19D6F2`; policy configured with
+Deployed at `0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce`; policy configured with
 `maxGasLimitPerTx = 200000`, `maxFeePerGasCap = 10 gwei`, ReferenceApp `run(uint256)`
-(`0xa444f5e9`) allowlisted, `300 PHRS` locked in `SponsorRegistry`, Account A granted
-`0.005 PHRS` budget. One EIP-712 voucher (sender A, nonce 1) was issued and used three times:
+(`0xa444f5e9`) allowlisted, `300 PHRS` locked in `SponsorRegistry`, and **A / B / C each granted
+`0.005 PHRS` budget**. Exact-calldata EIP-712 vouchers were issued for A (nonces 1 and 2) and B
+(nonce 1); four `0x53` transactions were sent:
 
 | Case | Tx | Block | Status | Who paid gas | Effect |
 |---|---|---|---|---|---|
-| **A + valid voucher** | [`0x6f487c2e…fb2bb`](https://atlantic.pharosscan.xyz/tx/0x6f487c2e32188ee733105fcefadafca21b00292d572404f9d4269fb5b10fb2bb) | `34653342` | `0x1` | **Sponsor** (`0.000070288 PHRS` from locked vault) | `Sponsored` event: `reservedWei = 0.001 PHRS`, `remainingWei = 0.004 PHRS`; sender A balance delta `0`; `voucherUsed[A][1] = true` |
-| **C + A's voucher** (spoof) | [`0xc288ea55…866e`](https://atlantic.pharosscan.xyz/tx/0xc288ea55c7f9fec56fd09a47ce4fe7a3ce0e2a8a63cb0e1a671aa76c2229866e) | `34653354` | `0x0` | **C** (`0.000037562 PHRS`) | declined (`v.sender != ctx.sender`), no `Sponsored` log, A quota unchanged |
-| **A + replayed voucher** | [`0xbf3854c9…c9ca`](https://atlantic.pharosscan.xyz/tx/0xbf3854c9bad89203093f1c169a9f3a99f3a6f72ff4c90e19f7be8d9f0896c9ca) | `34653370` | `0x0` | **A** (`0.000040408 PHRS`) | declined (`voucherUsed[A][1]`), no `Sponsored` log, quota unchanged at `0.004 PHRS` |
+| **A + valid voucher (nonce 1)** | [`0x195caf61…d20a`](https://atlantic.pharosscan.xyz/tx/0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a) | `34655047` | `0x1` | **Sponsor** (`0.000071397 PHRS`) | `Sponsored`: `reservedWei = 0.001`, `remainingWei = 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
+| **C + A's unused voucher (nonce 2)** | [`0x835b6562…9545`](https://atlantic.pharosscan.xyz/tx/0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545) | `34655060` | `0x0` | **C** (`0.000038498 PHRS`) | declined (`voucher.sender = A != C`); **C had a 0.005 PHRS budget**, so this is identity isolation, not an empty budget; C budget unchanged; `voucherUsed[A][2]` stays `false`; no `Sponsored` log; vault untouched |
+| **A + replayed voucher (nonce 1)** | [`0xcda3f228…8eac`](https://atlantic.pharosscan.xyz/tx/0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac) | `34655081` | `0x0` | **A** (`0.00004152 PHRS`) | declined (`voucherUsed[A][1]`); A quota unchanged at `0.004 PHRS`; vault untouched |
+| **B control + valid voucher (nonce 1)** | [`0xe430ab8b…6dbb`](https://atlantic.pharosscan.xyz/tx/0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb) | `34655104` | `0x1` | **Sponsor** (`0.000071401 PHRS`) | `Sponsored`: `reservedWei = 0.001`, `remainingWei = 0.004 PHRS`; B balance delta `0`; B budget `0.005 → 0.004 PHRS`; `voucherUsed[B][1] = true` |
 
-Configuration transactions: deploy `0x947ff0f8…` (block `34653259`), allowlist
-`0xe9472c21…` (block `34653287`), gas cap `0x16db0cc7…` (block `34653296`), lock `300 PHRS`
-`0xae2b0c28…` (block `34653304`), grant A `0x610228a4…` (block `34653314`). Full records:
+Vault after the two approved calls: `300 → 299.999857202 PHRS` (exactly the sum of the two actual
+fees); the two declined calls left the vault untouched. All 21 live checks pass
+(`evidence/live-sponsor-evidence.json`), and `node scripts/verify-evidence.mjs` re-verifies every
+receipt, raw `0x53` envelope, `Sponsored` event, fee attribution and current quota state.
+
+Configuration transactions: deploy `0xd337e719…` (block `34654922`), allowlist `0x45db0297…`
+(block `34654963`), gas cap `0xcfd38d5d…` (block `34654973`), lock `300 PHRS` `0x0e72be0c…`
+(block `34654982`), grant A `0xb303198c…` (block `34654995`), grant B `0x45bfde78…`
+(block `34655005`), grant C `0x0ef2cf5f…` (block `34655015`). Full records:
 `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 
 ### Official ChallengeSponsor boundary evidence
@@ -179,24 +230,65 @@ Reused from the official starter kit's `challenge:01` / `challenge:02` exercises
 
 See `SUBMISSION_PROOF.md` for full attribution, block numbers and reproduction commands.
 
+### Read-only `eth_call` decision matrix
+
+At block `34655129`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` from
+different senders/contexts (no transaction, no state change). All 14 cases matched expectations:
+
+| Case | from | Expected | Result |
+|---|---|---|---|
+| Fresh voucher (nonce 2) for `run(1)`, within caps | A | approve | `true` |
+| C uses A's voucher (C has a 0.005 PHRS budget) | C | decline | `false` |
+| Replayed voucher (nonce 1) | A | decline | `false` |
+| Wrong calldata, same selector: voucher for `run(1)`, call `run(2)` | A | decline | `false` |
+| Wrong selector (`0xdeadbeef`) | A | decline | `false` |
+| Non-zero value (1 wei) | A | decline | `false` |
+| `gasLimit` 200001 > policy cap | A | decline | `false` |
+| `maxFeePerGas` 10 gwei + 1 | A | decline | `false` |
+| `gasLimit` 150001 > voucher max | A | decline | `false` |
+| Malformed 212-byte `payerData` | A | decline | `false` |
+| `run(0)` with a voucher signed for `run(1)` | A | decline | `false` — `callDataHash` mismatch blocks the revert-prone call |
+| `run(0)` with a voucher signed for `run(0)` | A | approve | `true` — the policy cannot know the target will revert; the authorizer must not sign it |
+| `effectivePriorityFeePerGas` > `maxFeePerGas` | A | decline | `false` |
+| `gasLimit = 0` | A | decline | `false` |
+
+Raw data: `evidence/decision-matrix.json`.
+
+### Gas
+
+`forge test --gas-report`: `willPay` min `24291`, avg `33064`, median `33628`, max `73200` gas.
+The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas total (envelope +
+`willPay` + target). Deployment cost `1801926` gas; deployed size `8717` bytes.
+
 ---
 
 ## Security notes
 
-- **No private keys in this repository.** `.env` is gitignored; `.env.example` lists variable names only.
-  The deployer/authorizer key and A/B/C keys were used locally and never committed.
-- **Trust model:** `owner` controls policy config and vault funding; `operator` can pause, grant/top-up
-  and revoke budgets; `authorizer` signs vouchers. The authorizer cannot move funds; the owner cannot
-  bypass the per-call rules in `willPay` (it can only pause or change config for future transactions).
+- **No private keys in this repository.** `.env` is gitignored (and the local working copy keeps its
+  `.env` outside the repository directory); `.env.example` lists variable names only. The
+  deployer/authorizer key and A/B/C keys were used locally and never committed.
+- **Trust model:** `owner` is a fully trusted admin: it can change the policy (allowlist, limits,
+  `voucherRequired`, `authorizer`, operator) and can exit and sweep the `SponsorRegistry` vault.
+  `operator` can pause, grant/top-up/revoke budgets, and can therefore spend the vault through
+  budgets. `authorizer` signs vouchers and cannot move funds. The owner cannot bypass the per-call
+  checks without an on-chain configuration change, but a compromised owner or operator key means full
+  compromise of the policy and funds — use a multisig/timelock and split roles in production.
+- **Authorizer must be an EOA.** Voucher signatures are verified with `ecrecover` (no EIP-1271).
+- **Protocol preconditions:** the node / `SponsorRegistry` enforce the payer's water level, gas-price
+  cap and pending-withdrawal exclusion at admission. `willPay` does not re-read the registry, keeping
+  its read/write set small and parallel.
 - **No upgradeability / no delegatecall / no external calls in `willPay`**.
 - **Not audited.** Written for the Pharos Build Gasless developer challenge; review before mainnet use.
-- **Voucher expiry:** vouchers do not carry a timestamp (deterministic `willPay` must not read
-  `block.timestamp`). Revocation is by rotating `authorizer` or exhausting the per-sender budget.
+- **Voucher expiry / revocation:** vouchers have no timestamp (deterministic `willPay` must not read
+  `block.timestamp`). Exhausting a budget only pauses an unused voucher — it becomes usable again after
+  a `topUp`. Permanent revocation of all outstanding vouchers is rotating `authorizer`; per-voucher
+  cancellation is not supported.
 - **No global cap by design:** a shared global counter would serialize every sender's sponsored
   transactions. Use per-sender budgets (as here) or, if a global limit is unavoidable, shard it into
   buckets keyed by sender (see `DESIGN.md`).
 
 ## Tests
 
-`forge test -vv` → **28 passed, 0 failed** (unit, fuzz with 256 runs each, and the `vm.record()`
-parallel-write-set proof). See `DESIGN.md` for the invariant-to-test mapping.
+`forge test -vv` → **49 passed, 0 failed** (unit, fuzz with 256 runs each, and the `vm.record()`
+parallel-write-set proof asserting the exact per-sender slots: `remainingBudgetWei` slot 5 and
+`voucherUsed` slot 7). See `DESIGN.md` for the invariant-to-test mapping.

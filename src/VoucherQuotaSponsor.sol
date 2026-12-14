@@ -11,8 +11,9 @@ import {ISponsor, ISponsorRegistry} from "./interfaces/ISponsor.sol";
 ///   2. Exactly one call, `value == 0`, target + 4-byte selector allowlisted.
 ///   3. `gasLimit` and `maxFeePerGas` capped.
 ///   4. Per-sender budget reserved as `gasLimit * maxFeePerGas` (no shared global counter).
-///   5. Optional EIP-712 voucher in `payerData`, bound to sender / target / selector / caps / nonce,
-///      signed by `authorizer`; a nonce is single-use per sender.
+///   5. Optional EIP-712 voucher in `payerData`, bound to sender / target / selector / caps / nonce
+///      and `keccak256(callData)` (exact-calldata authorization), signed by `authorizer`; a nonce is
+///      single-use per sender.
 ///
 /// Parallel-execution safety:
 ///   Every storage write in `willPay` is keyed by `msg.sender`:
@@ -30,23 +31,24 @@ contract VoucherQuotaSponsor is ISponsor {
     // ---------------------------------------------------------------------
 
     bytes32 public constant VOUCHER_TYPEHASH = keccak256(
-        "Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256 maxFeePerGas,uint256 nonce)"
+        "Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256 maxFeePerGas,uint256 nonce,bytes32 callDataHash)"
     );
 
     /// @notice EIP-712 domain separator, cached at deployment for this chain and contract.
     bytes32 public immutable DOMAIN_SEPARATOR;
 
-    /// @notice payerData layout (fixed 181 bytes, big-endian, no ABI padding):
+    /// @notice payerData layout (fixed 213 bytes, big-endian, no ABI padding):
     ///   [0:20]    address sender
     ///   [20:40]   address target
     ///   [40:44]   bytes4  selector
     ///   [44:52]   uint64  maxGasLimit
     ///   [52:84]   uint256 maxFeePerGas
     ///   [84:116]  uint256 nonce
-    ///   [116:148] bytes32 r
-    ///   [148:180] bytes32 s
-    ///   [180:181] uint8   v (27 or 28)
-    uint256 public constant VOUCHER_DATA_LENGTH = 181;
+    ///   [116:148] bytes32 callDataHash = keccak256(callData)
+    ///   [148:180] bytes32 r
+    ///   [180:212] bytes32 s
+    ///   [212:213] uint8   v (27 or 28)
+    uint256 public constant VOUCHER_DATA_LENGTH = 213;
 
     /// @dev EIP-2 low-s upper bound: reject malleable signatures.
     uint256 private constant LOW_S_MAX = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
@@ -185,6 +187,10 @@ contract VoucherQuotaSponsor is ISponsor {
         if (!allowedSelectorFor[c.to][selector]) return false;
         if (ctx.gasLimit == 0 || ctx.gasLimit > maxGasLimitPerTx) return false;
         if (ctx.maxFeePerGas > maxFeePerGasCap) return false;
+        if (ctx.effectivePriorityFeePerGas > ctx.maxFeePerGas) return false;
+        // Defensive: reject contexts whose upfront reservation would overflow. Only reachable if an
+        // owner configured an extreme maxFeePerGasCap; keeps willPay a clean false instead of a revert.
+        if (ctx.maxFeePerGas > type(uint256).max / ctx.gasLimit) return false;
 
         uint256 voucherNonce = 0;
         bool voucherChecked = false;
@@ -193,6 +199,7 @@ contract VoucherQuotaSponsor is ISponsor {
             if (!ok) return false;
             if (v.signer != authorizer) return false;
             if (v.sender != ctx.sender || v.target != c.to || v.selector != selector) return false;
+            if (keccak256(callData) != v.callDataHash) return false;
             if (ctx.gasLimit > v.maxGasLimit || ctx.maxFeePerGas > v.maxFeePerGas) return false;
             if (voucherUsed[msg.sender][v.nonce]) return false;
             voucherNonce = v.nonce;
@@ -223,10 +230,11 @@ contract VoucherQuotaSponsor is ISponsor {
         uint64 maxGasLimit;
         uint256 maxFeePerGas;
         uint256 nonce;
+        bytes32 callDataHash;
         address signer;
     }
 
-    /// @dev Parses the fixed 181-byte payerData and verifies the EIP-712 signature.
+    /// @dev Parses the fixed 213-byte payerData and verifies the EIP-712 signature.
     ///      Returns ok=false (never reverts) on any malformed input, so `willPay` declines cleanly.
     function _verifyVoucher(bytes calldata data) internal view returns (bool ok, ParsedVoucher memory v) {
         if (data.length != VOUCHER_DATA_LENGTH) return (false, v);
@@ -237,6 +245,7 @@ contract VoucherQuotaSponsor is ISponsor {
         uint64 vMaxGas;
         uint256 vMaxFee;
         uint256 vNonce;
+        bytes32 vCallDataHash;
         bytes32 r;
         bytes32 s;
         uint8 sigV;
@@ -249,16 +258,18 @@ contract VoucherQuotaSponsor is ISponsor {
             vMaxGas := shr(192, calldataload(add(base, 44)))
             vMaxFee := calldataload(add(base, 52))
             vNonce := calldataload(add(base, 84))
-            r := calldataload(add(base, 116))
-            s := calldataload(add(base, 148))
-            sigV := byte(0, calldataload(add(base, 180)))
+            vCallDataHash := calldataload(add(base, 116))
+            r := calldataload(add(base, 148))
+            s := calldataload(add(base, 180))
+            sigV := byte(0, calldataload(add(base, 212)))
         }
 
         if (sigV != 27 && sigV != 28) return (false, v);
         if (uint256(s) > LOW_S_MAX) return (false, v);
 
-        bytes32 structHash =
-            keccak256(abi.encode(VOUCHER_TYPEHASH, vSender, vTarget, vSelector, vMaxGas, vMaxFee, vNonce));
+        bytes32 structHash = keccak256(
+            abi.encode(VOUCHER_TYPEHASH, vSender, vTarget, vSelector, vMaxGas, vMaxFee, vNonce, vCallDataHash)
+        );
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
         address signer = ecrecover(digest, sigV, r, s);
         if (signer == address(0)) return (false, v);
@@ -270,6 +281,7 @@ contract VoucherQuotaSponsor is ISponsor {
             maxGasLimit: vMaxGas,
             maxFeePerGas: vMaxFee,
             nonce: vNonce,
+            callDataHash: vCallDataHash,
             signer: signer
         });
         ok = true;
@@ -321,8 +333,16 @@ contract VoucherQuotaSponsor is ISponsor {
 
     function transferOwnership(address newOwner) external onlyOwner {
         if (newOwner == address(0)) revert ZeroAddress();
-        emit OwnershipTransferred(owner, newOwner);
+        address oldOwner = owner;
+        // When operator is still the default (the owner), move it with ownership so the old owner
+        // does not keep grant/topUp/pause powers after handing over.
+        bool moveOperator = operator == oldOwner;
         owner = newOwner;
+        if (moveOperator) {
+            operator = newOwner;
+            emit OperatorSet(newOwner);
+        }
+        emit OwnershipTransferred(oldOwner, newOwner);
     }
 
     // ---------------------------------------------------------------------
@@ -332,6 +352,7 @@ contract VoucherQuotaSponsor is ISponsor {
     /// @notice Grants the initial budget once per account. Retries never restore spent quota.
     function grantBudget(address account, uint256 amountWei) external onlyOperator {
         if (account == address(0)) revert ZeroAddress();
+        if (amountWei == 0) revert InvalidConfig();
         if (granted[account]) return;
         granted[account] = true;
         remainingBudgetWei[account] = amountWei;
