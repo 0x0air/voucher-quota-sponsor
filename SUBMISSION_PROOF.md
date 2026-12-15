@@ -1,6 +1,6 @@
-# Submission Proof — VoucherQuotaSponsor (Track 1)
+# Submission Proof: VoucherQuotaSponsor (Track 1)
 
-- **Track:** Track 1 — Custom `willPay` Policy Contract
+- **Track:** Track 1, Custom `willPay` Policy Contract
 - **Network:** Pharos Atlantic Testnet, Chain ID `688689` (native gas token PHRS)
 - **Sponsor contract:** `0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7`
 - **Deploy tx:** `0xb424dbf701bf775f7cf7c0f2e56c316c01099f9c2c075cbd503283999213984a` (block `34734126`)
@@ -28,7 +28,7 @@ included in this repository (the working copy keeps its `.env` outside the repos
 | `fundAndLock(300 PHRS)` | `0x75a5ca92…5265` | `34734169` | `lockedBalanceOf(sponsor) = 300 PHRS` (water level at 10 gwei ≈ 200) |
 | `grantBudget(A, 0.005 PHRS)` | `0xce715cdb…fa47` | `34734179` | A budget = `0.005 PHRS` |
 | `grantBudget(B, 0.005 PHRS)` | `0x728786e6…f401` | `34734189` | B budget = `0.005 PHRS` |
-| `grantBudget(C, 0.005 PHRS)` | `0x1004e847…6d80` | `34734199` | C budget = `0.005 PHRS` (C has a budget on purpose — see below) |
+| `grantBudget(C, 0.005 PHRS)` | `0x1004e847…6d80` | `34734199` | C budget = `0.005 PHRS` (C has a budget on purpose; see below) |
 
 Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 
@@ -37,9 +37,9 @@ Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 Three exact-calldata EIP-712 vouchers were issued by the authorizer (domain `VoucherQuotaSponsor`
 v1, chain `688689`, verifying contract = sponsor):
 
-- A, nonce 1 — `run(1)`, maxGasLimit `150000`, maxFeePerGas `10 gwei`
-- A, nonce 2 — `run(1)`, same caps (kept unused; used by C in the spoof case)
-- B, nonce 1 — `run(1)`, same caps
+- A, nonce 1: `run(1)`, maxGasLimit `150000`, maxFeePerGas `10 gwei`
+- A, nonce 2: `run(1)`, same caps (kept unused; used by C in the spoof case)
+- B, nonce 1: `run(1)`, same caps
 
 Each voucher also commits to `callDataHash = keccak256(run(1))`; `payerData` is 213 bytes
 (`r||s||v` signature appended). Every transaction used `gasLimit = 100000`, `maxFeePerGas = 10 gwei`,
@@ -48,10 +48,10 @@ Each voucher also commits to `callDataHash = keccak256(run(1))`; `payerData` is 
 
 | Case | Tx | Block | Status | Gas used | Fee bearer | Quota / balance evidence |
 |---|---|---|---|---|---|---|
-| **A + valid voucher (nonce 1)** | [`0xd3241495…36e2`](https://atlantic.pharosscan.xyz/tx/0xd32414959c79813dbbcb7a93359bc9d2d622ca08fa8b68e783c76040020636e2) | `34734255` | `0x1` | `71443` (`0.000071443 PHRS`) | **Sponsor** (vault `300 → 299.999928557 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; A budget `0.005 → 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
-| **C + A's unused voucher (nonce 2)** | [`0xaebde52a…115e`](https://atlantic.pharosscan.xyz/tx/0xaebde52a6c84d703cd8feb0f957c465d9d86647e603716f0bb4e8031525b115e) | `34734268` | `0x0` | `38552` (`0.000038552 PHRS`) | **Sender C** (`0.01987382 → 0.019835268 PHRS`) | **C has a 0.005 PHRS budget**, so the decline is identity isolation (`voucher.sender = A != C`), not an empty budget; C budget unchanged at `0.005 PHRS`; `voucherUsed[A][2]` and `voucherUsed[C][2]` stay `false`; no `Sponsored` log; sponsor vault unchanged |
-| **A + replayed voucher (nonce 1)** | [`0xbaf0d1b2…be55`](https://atlantic.pharosscan.xyz/tx/0xbaf0d1b222fe6e6fb45c009f7706e752482fe10bfcf8234d2d6e577c4bc4be55) | `34734290` | `0x0` | `41566` (`0.000041566 PHRS`) | **Sender A** (`0.019839723 → 0.019798157 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
-| **B control + valid voucher (nonce 1)** | [`0xb6c66bf1…d64d`](https://atlantic.pharosscan.xyz/tx/0xb6c66bf11f5c11b9c6adfbc05fa4d1d8b36dd0ac598425b1c724af29b612d64d) | `34734303` | `0x1` | `71455` (`0.000071455 PHRS`) | **Sponsor** (vault `299.999928557 → 299.999857102 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; B budget `0.005 → 0.004 PHRS`; B balance delta `0`; `voucherUsed[B][1] = true` |
+| **A + valid voucher (nonce 1)** | [`0xd3241495…36e2`](https://atlantic.pharosscan.xyz/tx/0xd32414959c79813dbbcb7a93359bc9d2d622ca08fa8b68e783c76040020636e2) | `34734255` | `0x1` | `71443` (`0.000071443 PHRS`) | **Sponsor** (vault `300` to `299.999928557 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; A budget `0.005` to `0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
+| **C + A's unused voucher (nonce 2)** | [`0xaebde52a…115e`](https://atlantic.pharosscan.xyz/tx/0xaebde52a6c84d703cd8feb0f957c465d9d86647e603716f0bb4e8031525b115e) | `34734268` | `0x0` | `38552` (`0.000038552 PHRS`) | **Sender C** (`0.01987382` to `0.019835268 PHRS`) | **C has a 0.005 PHRS budget**, so the decline is identity isolation (`voucher.sender = A != C`), not an empty budget; C budget unchanged at `0.005 PHRS`; `voucherUsed[A][2]` and `voucherUsed[C][2]` stay `false`; no `Sponsored` log; sponsor vault unchanged |
+| **A + replayed voucher (nonce 1)** | [`0xbaf0d1b2…be55`](https://atlantic.pharosscan.xyz/tx/0xbaf0d1b222fe6e6fb45c009f7706e752482fe10bfcf8234d2d6e577c4bc4be55) | `34734290` | `0x0` | `41566` (`0.000041566 PHRS`) | **Sender A** (`0.019839723` to `0.019798157 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
+| **B control + valid voucher (nonce 1)** | [`0xb6c66bf1…d64d`](https://atlantic.pharosscan.xyz/tx/0xb6c66bf11f5c11b9c6adfbc05fa4d1d8b36dd0ac598425b1c724af29b612d64d) | `34734303` | `0x1` | `71455` (`0.000071455 PHRS`) | **Sponsor** (vault `299.999928557` to `299.999857102 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; B budget `0.005` to `0.004 PHRS`; B balance delta `0`; `voucherUsed[B][1] = true` |
 
 Boundary summary:
 
@@ -66,7 +66,7 @@ Boundary summary:
   Declined transactions left the vault untouched and charged their senders exactly
   `gasUsed × effectiveGasPrice`.
 - **Quota accounting:** `willPay` reserved exactly `gasLimit × maxFeePerGas = 0.001 PHRS`
-  (A: `0.005 → 0.004`, B: `0.005 → 0.004`); declined calls did not change any budget.
+  (A: `0.005` to `0.004`, B: `0.005` to `0.004`); declined calls did not change any budget.
 - **`Sponsored` event** is emitted only on approval (`sender`, `target`, `selector`, `nonce`,
   `reservedWei`, `remainingWei`, `voucherNonce`, `voucherChecked`).
 

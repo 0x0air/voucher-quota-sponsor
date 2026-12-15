@@ -1,15 +1,15 @@
-# Design notes — VoucherQuotaSponsor
+# Design notes: VoucherQuotaSponsor
 
 ## Goal
 
 A sponsor contract is the on-chain policy that decides whether a Pharos `0x53` sponsored transaction
 is paid by the sponsor's locked balance in `SponsorRegistry`. It must be:
 
-1. **Safe** — an untrusted sender cannot spend someone else's quota, redirect the call, change its
+1. **Safe.** An untrusted sender cannot spend someone else's quota, redirect the call, change its
    arguments, inflate gas, replay an authorization, or bypass the target/selector allowlist.
-2. **Deterministic** — every node must reach the same decision (no time or block-number/hash reads, no external calls).
-3. **Parallel** — transactions sponsored by the same payer must not serialize on a shared storage slot.
-4. **Reusable** — an owner/operator can configure targets, caps, budgets, and rotate the authorizer.
+2. **Deterministic.** Every node must reach the same decision (no time or block-number/hash reads, no external calls).
+3. **Parallel.** Transactions sponsored by the same payer must not serialize on a shared storage slot.
+4. **Reusable.** An owner/operator can configure targets, caps, budgets, and rotate the authorizer.
 
 ## Protocol context (Atlantic v0.19.0)
 
@@ -69,17 +69,17 @@ Per-sender state (written inside `willPay`): `remainingBudgetWei[sender]`,
 
 | Threat | Mitigation | Test |
 |---|---|---|
-| **Impersonation** — C describes A in `ctx.sender` or reuses A's voucher | `ctx.sender == msg.sender`; voucher `sender` must equal `ctx.sender`; nonce keyed by `msg.sender`; live C-spoof uses a C wallet that **has** a budget, so the decline cannot be blamed on an empty budget | `test_Decline_SenderMismatch`, `test_Voucher_CrossSenderDeclined`, live C-spoof tx |
-| **Call tampering** — target/selector/value changed | target+selector allowlist, `value == 0`, single call, `data.length >= 4` | `test_Decline_WrongTarget`, `test_Decline_SelectorNotAllowed`, `test_Decline_NonZeroValue`, `test_Decline_MultipleCalls`, `test_Decline_ShortCalldata`, `test_Decline_ZeroCalls` |
-| **Argument tampering** — same selector, different calldata (e.g. `run(0)` instead of `run(1)`) | voucher commits to `keccak256(callData)` (`callDataHash`) | `test_Voucher_WrongCalldataDeclined`, decision-matrix rows `A-run0-with-run1-voucher` / `A-wrong-calldata-same-selector` |
-| **Gas griefing** — huge `gasLimit` locks budget | `maxGasLimitPerTx` cap and `gasLimit > 0`; reservation is exactly `gasLimit * maxFeePerGas` | `test_Decline_GasLimitTooHigh`, `test_Decline_GasLimitZero`, `test_Voucher_GasExceedsVoucherMaxDeclined`, `test_Approve_ExactCaps` |
-| **Fee griefing** — huge `maxFeePerGas` | policy cap + voucher cap + registry cap (`setVaultMaxGasPrice`); zero fee rejected; `effectivePriorityFeePerGas <= maxFeePerGas` | `test_Decline_MaxFeeTooHigh`, `test_Decline_ZeroMaxFee`, `test_Voucher_FeeExceedsVoucherMaxDeclined`, `test_Decline_EffectivePriorityFeeTooHigh` |
-| **Replay** — same voucher twice | `voucherUsed[sender][nonce]` | `test_Voucher_ReplayDeclined`, live A-replay tx |
-| **Cross-contract replay** — a voucher signed for one deployment used on another | EIP-712 domain separator binds `chainId` + `verifyingContract` | `test_VoucherCannotBeReplayedOnAnotherDeployment`, `test_DomainSeparatorsDifferAcrossDeployments` |
-| **Cross-sender nonce collision** — A and B both use nonce 7 | nonce map is keyed by `(sender, nonce)` | `test_Voucher_SameNonceDifferentSenders` |
-| **Voucher tampering** — change target/selector/caps/calldata after signing | EIP-712 struct hash covers all fields; signature verified with `ecrecover`; low-s enforced | `test_Voucher_TamperedTargetDeclined`, `_TamperedSelectorDeclined`, `_WrongSignerDeclined`, `_HighSRejected`, `_WrongCalldataDeclined` |
-| **Malformed `payerData`** — ABI-decode revert would be noisy | fixed 213-byte layout parsed with length check + assembly; any malformed input returns `false` | `test_Voucher_MalformedPayerDataDeclined`, `testFuzz_MalformedPayerDataNeverReverts` |
-| **Budget drain** — repeated grants reset spent quota | `grantBudget` is one-time per account and rejects zero; `topUp` is idempotent per `batchId` and rejects zero | `test_GrantBudget_IsOneTime`, `test_GrantBudget_ZeroReverts`, `test_TopUp_ZeroReverts`, `test_TopUp_IsIdempotentPerBatch` |
+| **Impersonation.** C describes A in `ctx.sender` or reuses A's voucher | `ctx.sender == msg.sender`; voucher `sender` must equal `ctx.sender`; nonce keyed by `msg.sender`; live C-spoof uses a C wallet that **has** a budget, so the decline cannot be blamed on an empty budget | `test_Decline_SenderMismatch`, `test_Voucher_CrossSenderDeclined`, live C-spoof tx |
+| **Call tampering.** Target/selector/value changed | target+selector allowlist, `value == 0`, single call, `data.length >= 4` | `test_Decline_WrongTarget`, `test_Decline_SelectorNotAllowed`, `test_Decline_NonZeroValue`, `test_Decline_MultipleCalls`, `test_Decline_ShortCalldata`, `test_Decline_ZeroCalls` |
+| **Argument tampering.** Same selector, different calldata (for example `run(0)` instead of `run(1)`) | voucher commits to `keccak256(callData)` (`callDataHash`) | `test_Voucher_WrongCalldataDeclined`, decision-matrix rows `A-run0-with-run1-voucher` / `A-wrong-calldata-same-selector` |
+| **Gas griefing.** Huge `gasLimit` locks budget | `maxGasLimitPerTx` cap and `gasLimit > 0`; reservation is exactly `gasLimit * maxFeePerGas` | `test_Decline_GasLimitTooHigh`, `test_Decline_GasLimitZero`, `test_Voucher_GasExceedsVoucherMaxDeclined`, `test_Approve_ExactCaps` |
+| **Fee griefing.** Huge `maxFeePerGas` | policy cap + voucher cap + registry cap (`setVaultMaxGasPrice`); zero fee rejected; `effectivePriorityFeePerGas <= maxFeePerGas` | `test_Decline_MaxFeeTooHigh`, `test_Decline_ZeroMaxFee`, `test_Voucher_FeeExceedsVoucherMaxDeclined`, `test_Decline_EffectivePriorityFeeTooHigh` |
+| **Replay.** Same voucher twice | `voucherUsed[sender][nonce]` | `test_Voucher_ReplayDeclined`, live A-replay tx |
+| **Cross-contract replay.** A voucher signed for one deployment used on another | EIP-712 domain separator binds `chainId` + `verifyingContract` | `test_VoucherCannotBeReplayedOnAnotherDeployment`, `test_DomainSeparatorsDifferAcrossDeployments` |
+| **Cross-sender nonce collision.** A and B both use nonce 7 | nonce map is keyed by `(sender, nonce)` | `test_Voucher_SameNonceDifferentSenders` |
+| **Voucher tampering.** Change target/selector/caps/calldata after signing | EIP-712 struct hash covers all fields; signature verified with `ecrecover`; low-s enforced | `test_Voucher_TamperedTargetDeclined`, `_TamperedSelectorDeclined`, `_WrongSignerDeclined`, `_HighSRejected`, `_WrongCalldataDeclined` |
+| **Malformed `payerData`.** ABI-decode revert would be noisy | fixed 213-byte layout parsed with length check + assembly; any malformed input returns `false` | `test_Voucher_MalformedPayerDataDeclined`, `testFuzz_MalformedPayerDataNeverReverts` |
+| **Budget drain.** Repeated grants reset spent quota | `grantBudget` is one-time per account and rejects zero; `topUp` is idempotent per `batchId` and rejects zero | `test_GrantBudget_IsOneTime`, `test_GrantBudget_ZeroReverts`, `test_TopUp_ZeroReverts`, `test_TopUp_IsIdempotentPerBatch` |
 | **Failed budget check burns a voucher** | nonce is only marked after the budget check succeeds | `test_Voucher_InsufficientBudgetDoesNotConsumeNonce` |
 | **Shared-slot serialization** | `willPay` writes only sender-keyed slots | `test_ParallelWriteSetsAreDisjoint` (`vm.record`/`vm.accesses`, exact slot assertions) |
 | **Nondeterminism** | no `block.timestamp`/`block.number`/`blockhash`, no external calls; `block.chainid` and `ecrecover` only | code review; `DOMAIN_SEPARATOR` cached at deploy |
@@ -102,10 +102,10 @@ Two transactions from different senders write different mapping slots, so they d
 The same sender's transactions are already ordered by nonce. `test_ParallelWriteSetsAreDisjoint`
 records a voucher-mode call from A and from B, asserts exactly two writes each, and asserts the
 recorded slots equal `keccak256(abi.encode(sender, 5))` and
-`keccak256(abi.encode(nonce, keccak256(abi.encode(sender, 7))))` — with empty intersection across
-senders.
+`keccak256(abi.encode(nonce, keccak256(abi.encode(sender, 7))))`. The two senders' write sets have
+an empty intersection.
 
-A global counter (e.g. `totalSponsored++`) or a shared `lastSponsoredBlock` would force serial
+A global counter (for example `totalSponsored++`) or a shared `lastSponsoredBlock` would force serial
 execution of every sponsored transaction. This policy deliberately has none. If a global cap is
 required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, summed off-chain).
 
@@ -141,7 +141,7 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 - `authorizer` (defaults to deployer in the live demo): signs EIP-712 vouchers. It cannot move
   funds or change policy. It must be an EOA (signatures are verified with `ecrecover`, no EIP-1271).
 - **Ownership handover:** `transferOwnership` moves `operator` with ownership when `operator` is
-  still the old owner (the default). It does **not** move `authorizer` — the new owner must call
+  still the old owner (the default). It does **not** move `authorizer`; the new owner must call
   `setAuthorizer(...)` to revoke the old authorizer's voucher-signing power (covered by
   `test_TransferOwnership_AuthorizerMustBeRotated`).
 - The owner cannot bypass the per-call checks **without an on-chain configuration change**; it can
@@ -155,7 +155,7 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 ## Limitations / future work
 
 - No global cap by design (parallelism); add sender-sharded buckets if needed.
-- No upgradeability (immutable policy) — deploy a new contract and migrate budgets if the policy
+- No upgradeability (immutable policy). Deploy a new contract and migrate budgets if the policy
   changes.
 - Vouchers have no on-chain expiry (see above); per-voucher cancellation is not supported.
 - `topUp` accepts one account per batch id; a multi-account batch would need an array variant.
@@ -165,7 +165,7 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 
 ## Test map
 
-`forge test -vv` — 68 tests (51 unit/fuzz + 4 reusability + 11 guards + a stateful invariant suite),
+`forge test -vv` runs 68 tests (51 unit/fuzz + 4 reusability + 11 guards + a stateful invariant suite),
 plus 3 offline JS tests (`npm run test:js`):
 
 - **Direct mode:** `test_DirectMode_ApproveAndReserve`, `test_DirectMode_IgnoresMalformedPayerData`
@@ -196,7 +196,7 @@ plus 3 offline JS tests (`npm run test:js`):
   every sender `remainingBudgetWei + reservedTotal == ghostBudget` across all transitions,
   `invariant_UsedNoncesAreMarkedOnChain`, `invariant_WillPayNeverReverts`; plus the deterministic
   liveness test `test_HandlerExercisesBothBranches` (both approve and decline are reached)
-- **Parallelism:** `test_ParallelWriteSetsAreDisjoint` — records storage accesses with `vm.record()`
+- **Parallelism:** `test_ParallelWriteSetsAreDisjoint` records storage accesses with `vm.record()`
   and asserts the write set is exactly `remainingBudgetWei[sender]` (slot 5) and
   `voucherUsed[sender][nonce]` (slot 7) for each sender, with empty intersection across senders
 - **Admin / registry:** `test_Admin_OnlyOwner`, `test_Pause_OperatorCanPauseButNotUnpause`,
@@ -239,8 +239,9 @@ recorded `eth_call`s at block `34734349` with no private keys. A further 9 zero-
 `evidence/decision-matrix-extra.json` and are replayed by the same script (23/23 total). No
 transaction is sent; this proves the
 deployed bytecode enforces the policy independently of the unit tests. The
-`run(0)`-with-`run(0)`-voucher row is approved because the policy cannot know the target will revert
-— that is why exact-calldata vouchers and off-chain preflight matter. `scripts/verify-bytecode.mjs`
-further checks that the on-chain runtime code equals the local build output except for the 224 bytes
-of immutable values (7 ranges), and that the on-chain `registry()` and `DOMAIN_SEPARATOR()` match
+`run(0)`-with-`run(0)`-voucher row is approved because the policy cannot know the target will
+revert. That is why exact-calldata vouchers and off-chain preflight matter.
+`scripts/verify-bytecode.mjs` further checks that the on-chain runtime code equals the local build
+output except for the 224 bytes of immutable values (7 ranges), and that the on-chain `registry()`
+and `DOMAIN_SEPARATOR()` match
 the expected deployment.
