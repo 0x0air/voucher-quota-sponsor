@@ -19,6 +19,20 @@ import {
 const MAX_FEE = 10_000_000_000n;
 const RUN = new ethers.Interface(['function run(uint256)']);
 
+/** JSON-safe PaymentContext tuple: [chainId, sender, nonce, gasLimit, maxFee, effPriority, calls, payerData]. */
+function jsonCtx(ctx) {
+  return [
+    ctx[0].toString(),
+    ctx[1],
+    ctx[2].toString(),
+    ctx[3].toString(),
+    ctx[4].toString(),
+    ctx[5].toString(),
+    ctx[6].map(([to, value, data]) => [to, value.toString(), data]),
+    ctx[7],
+  ];
+}
+
 async function main() {
   const env = loadEnv();
   const provider = getProvider(env);
@@ -194,7 +208,7 @@ async function main() {
       error = String(e?.shortMessage || e?.message || e).slice(0, 200);
     }
     const pass = error === null && result === c.expect;
-    results.push({ id: c.id, from: c.from, expect: c.expect, result, pass, note: c.note, error });
+    results.push({ id: c.id, from: c.from, expect: c.expect, result, pass, note: c.note, error, ctx: jsonCtx(c.ctx) });
     console.log((pass ? 'PASS' : 'FAIL') + ' ' + c.id + ' -> ' + String(result) + (error ? ' ERROR ' + error : ''));
   }
 
@@ -206,6 +220,8 @@ async function main() {
     sponsor,
     blockNumber,
     method: 'eth_call willPay(PaymentContext) at blockNumber (no state change, no transaction)',
+    inputEncoding:
+      'cases[].ctx is the exact PaymentContext tuple passed to eth_call: [chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas, [[to, value, data]], payerData] (uints as decimal strings)',
     freshVoucherNonce: 2,
     freshVoucherPayerData: voucherA2Run1,
     run0VoucherPayerData: voucherA3Run0,

@@ -67,8 +67,8 @@ Boundary summary:
   `gasUsed × effectiveGasPrice`.
 - **Quota accounting:** `willPay` reserved exactly `gasLimit × maxFeePerGas = 0.001 PHRS`
   (A: `0.005 → 0.004`, B: `0.005 → 0.004`); declined calls did not change any budget.
-- **`Sponsored` event** is emitted only on approval (`sender`, `target`, `selector`, `reservedWei`,
-  `remainingWei`, `voucherNonce`, `voucherChecked`).
+- **`Sponsored` event** is emitted only on approval (`sender`, `target`, `selector`, `nonce`,
+  `reservedWei`, `remainingWei`, `voucherNonce`, `voucherChecked`).
 
 Full raw data (raw `0x53` transactions, full receipts and logs, decoded envelopes, before/after
 snapshots, balances, nonces, block numbers): `evidence/live-sponsor-evidence.json`.
@@ -86,8 +86,15 @@ At block `34656140`, `scripts/decision-matrix.mjs` called the deployed `willPay`
   `gasLimit` 150001 > voucher max 150000; malformed 212-byte `payerData`; `run(0)` with a `run(1)`
   voucher (`callDataHash` mismatch); `effectivePriorityFeePerGas > maxFeePerGas`; `gasLimit = 0`.
 
-Raw data: `evidence/decision-matrix.json`. This proves the deployed bytecode enforces the policy
-independently of the Foundry tests.
+Raw data: `evidence/decision-matrix.json`. Each case stores the exact input context
+(`cases[].ctx`: `[chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas,
+[[to, value, data]], payerData]`) alongside its expected and recorded decision. Anyone can replay
+all 14 recorded cases plus 4 extra cases with no private keys via `node scripts/replay-decision-matrix.mjs`,
+which re-executes the same `eth_call`s at block `34656140`. The 4 extra cases (also zero-key, built
+from vouchers already in the evidence) cover B replaying its control voucher, B using A's voucher,
+`run(1)` with a `run(0)` voucher, and a non-allowlisted target — all declined. `node scripts/verify-bytecode.mjs` additionally checks
+that the on-chain runtime code (7,580 bytes) equals the local `forge build` output except for the
+224 bytes of immutable values (7 ranges).
 
 ## 3. Official ChallengeSponsor boundary evidence (shared Step 2 requirement)
 
@@ -119,17 +126,27 @@ of identity isolation.
 ## 4. Reproducibility
 
 ```bash
-# 1. Contract tests (50 tests: unit, fuzz, exact-slot parallel write-set proof, admin/ownership)
+# 1. Contract tests (51 tests: 50 unit/fuzz + stateful invariants over 6,400 randomized calls)
 npm install
 forge test -vv
 
-# 2. Re-verify the recorded live transactions from chain (read-only; needs only PHAROS_RPC_URL, no keys)
+# 2. Re-verify the recorded live transactions from chain (read-only; needs only PHAROS_RPC_URL, no keys).
+#    Re-reads every before/after snapshot at its stated block height and computes deltas from chain data.
 node scripts/verify-evidence.mjs
 
-# 3. Re-run the read-only eth_call decision matrix (signs one test voucher; sends no transaction)
+# 3. Zero-key replay of all 14 recorded eth_call decision cases at block 34656140
+node scripts/replay-decision-matrix.mjs
+
+# 4. Zero-key check: on-chain runtime bytecode == local build modulo immutable values
+node scripts/verify-bytecode.mjs
+
+# (steps 1-4 in one command: npm run verify:all)
+
+# 5. Optional: regenerate the decision matrix (needs the authorizer key to sign two test vouchers:
+#    nonce 2 for run(1) and nonce 3 for run(0); sends no transaction)
 node scripts/decision-matrix.mjs
 
-# 4. Full re-deployment (optional; requires a funded Atlantic deployer and A/B/C keys in .env;
+# 6. Full re-deployment (optional; requires a funded Atlantic deployer and A/B/C keys in .env;
 #    configure locks 300 PHRS from the deployer and grants A/B/C 0.005 PHRS each)
 npm run deploy
 npm run configure
@@ -140,6 +157,7 @@ npm run demo
 
 ```
 status: EVIDENCE_VERIFIED
+historicalSnapshotsRequeried: true (all 8 before/after snapshots re-read at their stated blocks match)
 A-valid-voucher          : ok, status 1, block 34655047, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
 C-spoofed-voucher        : ok, status 0, block 34655060, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
 A-replayed-voucher       : ok, status 0, block 34655081, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
@@ -147,6 +165,9 @@ B-control-valid-voucher  : ok, status 1, block 34655104, vaultDelta = fee, sende
 stateChecks: code present, deploy tx found, selector allowed, vault locked > 299 PHRS,
              voucherUsed A1/B1 true, A2/C2 false, budgets A=0.004 B=0.004 C=0.005
 allPassed: true
+
+node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14/14, block 34656140)
+node scripts/verify-bytecode.mjs         -> BYTECODE_MATCH (7,580 bytes, 7 immutable ranges masked, 0 diffs)
 ```
 
 ## 5. Secret scan

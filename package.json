@@ -11,7 +11,10 @@
     "configure": "node scripts/configure.mjs",
     "demo": "node scripts/live-demo.mjs",
     "decision-matrix": "node scripts/decision-matrix.mjs",
+    "replay-decision-matrix": "node scripts/replay-decision-matrix.mjs",
     "verify-evidence": "node scripts/verify-evidence.mjs",
+    "verify-bytecode": "node scripts/verify-bytecode.mjs",
+    "verify:all": "forge test && node scripts/verify-evidence.mjs && node scripts/replay-decision-matrix.mjs && node scripts/verify-bytecode.mjs",
     "voucher": "node scripts/issue-voucher.mjs"
   },
   "dependencies": {

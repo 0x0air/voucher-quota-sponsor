@@ -162,7 +162,7 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 
 ## Test map
 
-`forge test -vv` — 50 tests:
+`forge test -vv` — 51 tests (50 unit/fuzz + a stateful invariant suite):
 
 - **Direct mode:** `test_DirectMode_ApproveAndReserve`, `test_DirectMode_IgnoresMalformedPayerData`
 - **Declines:** `test_Decline_SenderMismatch`, `_WrongTarget`, `_SelectorNotAllowed`, `_NonZeroValue`,
@@ -175,6 +175,10 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   `test_Approve_ExactCaps`, `test_Approve_FourByteCalldata`, `test_AuthorizerRotation_OldVoucherInvalid`
 - **Events:** `test_Event_SponsoredFields`, `test_Event_NoEventOnDecline`
 - **Fuzz:** `testFuzz_MalformedPayerDataNeverReverts`, `testFuzz_DeclineNeverMovesBudget`
+- **Stateful invariants (`test/VoucherQuotaSponsorInvariant.t.sol`, 64 runs × depth 100 = 6,400
+  randomized `willPay` calls, 0 reverts):** `invariant_BudgetAccountingMatchesGhost` (for every
+  sender, `remainingBudgetWei + reservedTotal == initial`), `invariant_UsedNoncesAreMarkedOnChain`,
+  `invariant_WillPayNeverReverts`
 - **Parallelism:** `test_ParallelWriteSetsAreDisjoint` — records storage accesses with `vm.record()`
   and asserts the write set is exactly `remainingBudgetWei[sender]` (slot 5) and
   `voucherUsed[sender][nonce]` (slot 7) for each sender, with empty intersection across senders
@@ -187,8 +191,9 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 ## Measured gas
 
 `forge test --gas-report`: `willPay` min `24291`, avg `33064`, median `33628`, max `73200` gas.
-Deployment: `1801926` gas, deployed size `8717` bytes. Live approved `run(1)` transactions used
-`71397` (A) and `71401` (B) gas total (envelope + `willPay` + target).
+Deployment: `1801926` gas; runtime bytecode `7,580` bytes (matches on-chain `eth_getCode`); initcode
+`8,557` bytes. Live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas total
+(envelope + `willPay` + target).
 
 ## Read-only decision matrix
 
@@ -196,7 +201,12 @@ Deployment: `1801926` gas, deployed size `8717` bytes. Live approved `run(1)` tr
 14 contexts (fresh voucher, C with A's voucher, replayed nonce, wrong calldata, wrong selector,
 non-zero value, gas/fee over caps, gas over voucher max, malformed `payerData`, `run(0)` with a
 `run(1)` voucher, `run(0)` with a `run(0)` voucher, effective priority over max fee, zero gas limit)
-and writes `evidence/decision-matrix.json`. No transaction is sent; this proves the deployed
-bytecode enforces the policy independently of the unit tests. The `run(0)`-with-`run(0)`-voucher row
-is approved because the policy cannot know the target will revert — that is why exact-calldata
-vouchers and off-chain preflight matter.
+and writes `evidence/decision-matrix.json`. Each case records the exact input `ctx` alongside the
+expected and observed decision, so `scripts/replay-decision-matrix.mjs` can re-execute all 14
+recorded `eth_call`s (plus 4 extra zero-key cases built from the recorded vouchers) at block
+`34656140` with no private keys. No transaction is sent; this proves the
+deployed bytecode enforces the policy independently of the unit tests. The
+`run(0)`-with-`run(0)`-voucher row is approved because the policy cannot know the target will revert
+— that is why exact-calldata vouchers and off-chain preflight matter. `scripts/verify-bytecode.mjs`
+further checks that the on-chain runtime code equals the local build output except for the 224 bytes
+of immutable values (7 ranges).

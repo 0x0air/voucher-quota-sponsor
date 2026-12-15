@@ -19,6 +19,23 @@ import {
 
 const SPONSORED_TOPIC = ethers.id('Sponsored(address,address,bytes4,uint64,uint256,uint256,uint256,bool)');
 const REGISTRY_ABI = ['function lockedBalanceOf(address) view returns (uint256)'];
+const tag = (n) => '0x' + BigInt(n).toString(16);
+
+/** Re-reads a recorded before/after snapshot from chain at its stated block height. */
+async function requerySnapshot(c, snap, provider, sponsor, registry, sponsorAddr) {
+  const blk = tag(snap.block);
+  const who = snap[c.slot].address;
+  const [bal, budget, locked] = await Promise.all([
+    provider.getBalance(who, blk),
+    sponsor.remainingBudgetWei(who, { blockTag: blk }),
+    registry.lockedBalanceOf(sponsorAddr, { blockTag: blk }),
+  ]);
+  return {
+    balanceWei: bal.toString(),
+    remainingBudgetWei: budget.toString(),
+    registryLockedWei: locked.toString(),
+  };
+}
 
 async function main() {
   const env = loadEnv();
@@ -28,6 +45,7 @@ async function main() {
   const { abi } = artifact();
   const sponsor = new ethers.Contract(dep.address, abi, provider);
   const iface = new ethers.Interface(abi);
+  const registry = new ethers.Contract(REGISTRY, REGISTRY_ABI, provider);
   const evidence = readJson('evidence/live-sponsor-evidence.json');
   const sponsorAddr = dep.address.toLowerCase();
   const voucherList = Object.values(evidence.vouchers || {});
@@ -63,9 +81,13 @@ async function main() {
     }
     const approved = c.expectedApproved === true;
     const fee = BigInt(receipt.gasUsed) * BigInt(receipt.gasPrice);
-    const vaultDelta = BigInt(c.before.registryLockedWei) - BigInt(c.after.registryLockedWei);
-    const senderDelta = BigInt(c.before[c.slot].balanceWei) - BigInt(c.after[c.slot].balanceWei);
-    const quotaDelta = BigInt(c.before[c.slot].remainingBudgetWei) - BigInt(c.after[c.slot].remainingBudgetWei);
+    // Re-read the recorded before/after snapshots at their stated block heights and compute every
+    // delta from chain data, not from the JSON's own numbers.
+    const rb = await requerySnapshot(c, c.before, provider, sponsor, registry, dep.address);
+    const ra = await requerySnapshot(c, c.after, provider, sponsor, registry, dep.address);
+    const vaultDelta = BigInt(rb.registryLockedWei) - BigInt(ra.registryLockedWei);
+    const senderDelta = BigInt(rb.balanceWei) - BigInt(ra.balanceWei);
+    const quotaDelta = BigInt(rb.remainingBudgetWei) - BigInt(ra.remainingBudgetWei);
     const reserve = BigInt(evidence.expectedReserveWei);
     const matchedVoucher = voucherList.find(
       (v) => String(v.payerData || '').toLowerCase() === String(c.voucherPayerData || '').toLowerCase()
@@ -75,6 +97,14 @@ async function main() {
     const checks = {
       status: receipt.status === c.receipt.status && receipt.status === (approved ? 1 : 0),
       block: receipt.blockNumber === c.receipt.blockNumber,
+      blockRange: c.before.block <= receipt.blockNumber && receipt.blockNumber <= c.after.block,
+      historicalSnapshotsMatch:
+        rb.balanceWei === BigInt(c.before[c.slot].balanceWei).toString() &&
+        rb.remainingBudgetWei === BigInt(c.before[c.slot].remainingBudgetWei).toString() &&
+        rb.registryLockedWei === BigInt(c.before.registryLockedWei).toString() &&
+        ra.balanceWei === BigInt(c.after[c.slot].balanceWei).toString() &&
+        ra.remainingBudgetWei === BigInt(c.after[c.slot].remainingBudgetWei).toString() &&
+        ra.registryLockedWei === BigInt(c.after.registryLockedWei).toString(),
       fromTo:
         receipt.from.toLowerCase() === c.sender.toLowerCase() &&
         receipt.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
@@ -96,7 +126,7 @@ async function main() {
           sponsored[0].target.toLowerCase() === REFERENCE_APP.toLowerCase() &&
           sponsored[0].selector.toLowerCase() === RUN_SELECTOR.toLowerCase() &&
           sponsored[0].reservedWei === reserve.toString() &&
-          sponsored[0].remainingWei === (BigInt(c.before[c.slot].remainingBudgetWei) - reserve).toString() &&
+          sponsored[0].remainingWei === (BigInt(rb.remainingBudgetWei) - reserve).toString() &&
           sponsored[0].voucherNonce === String(expectedVoucherNonce) &&
           sponsored[0].voucherChecked === true),
       feeAttribution: approved ? vaultDelta === fee && senderDelta === 0n : vaultDelta === 0n && senderDelta === fee,
@@ -114,6 +144,7 @@ async function main() {
       senderDeltaWei: senderDelta.toString(),
       quotaDeltaWei: quotaDelta.toString(),
       sponsoredLogs: sponsored.length,
+      historicalSnapshots: { before: rb, after: ra },
       checks,
       ...(decodeError ? { decodeError } : {}),
     });
@@ -124,7 +155,6 @@ async function main() {
   const caseC = (evidence.cases || []).find((c) => c.slot === 'C');
   const code = await provider.getCode(dep.address);
   const deployReceipt = await provider.getTransactionReceipt(dep.deployTxHash);
-  const registry = new ethers.Contract(REGISTRY, REGISTRY_ABI, provider);
   const lockedWei = (await registry.lockedBalanceOf(dep.address)).toString();
   const budget = async (a) => (a ? (await sponsor.remainingBudgetWei(a)).toString() : null);
   const stateChecks = {
@@ -150,6 +180,7 @@ async function main() {
         sponsor: dep.address,
         cases: results,
         stateChecks,
+        historicalSnapshotsRequeried: true,
         sponsorVaultLockedWei: lockedWei,
         allPassed,
       },

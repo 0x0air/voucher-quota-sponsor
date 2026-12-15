@@ -15,6 +15,25 @@ different senders never touch a shared storage slot and stay parallel.
 
 ---
 
+## Reviewer 3-minute path
+
+1. **One command, zero keys** (only `PHAROS_RPC_URL`): `npm run verify:all` — 51 Foundry tests,
+   `verify-evidence.mjs` (re-reads every receipt and before/after snapshot at its stated block
+   height), `replay-decision-matrix.mjs` (14 recorded + 4 extra `eth_call` cases at block `34656140`),
+   and `verify-bytecode.mjs` (on-chain runtime code == local build modulo 7 immutable words).
+2. **Boundaries on our own sponsor** (300 PHRS locked; A/B/C each 0.005 PHRS):
+   - Identity isolation: `0x835b6562…9545` — C **with its own budget** uses A's unused voucher (nonce 2) → declined, C pays, A/B quotas untouched.
+   - Replay protection: `0xcda3f228…8eac` — A reuses voucher nonce 1 → declined, A pays, quota unchanged.
+   - Approved control: `0xe430ab8b…6dbb` — B's valid voucher → status `0x1`, B balance delta `0`, sponsor pays.
+   - Valid A path: `0x195caf61…d20a` — status `0x1`, sponsor pays `0.000071397 PHRS`, quota `0.005 → 0.004`.
+3. **Official ChallengeSponsor evidence** (`challenge:01/02`, B control `0x84c135a3…480b`):
+   `evidence/official-challenge/`.
+4. **Bytecode:** runtime `7,580` bytes on chain, identical to `forge build` except 224 bytes of
+   immutable values (7 ranges); initcode `8,557` bytes.
+5. **Full attribution + exact commands:** `SUBMISSION_PROOF.md`.
+
+---
+
 ## Why this submission stands out
 
 - **EIP-712 exact-call voucher layer**: a per-transaction authorization bound to sender, target,
@@ -34,8 +53,9 @@ different senders never touch a shared storage slot and stay parallel.
   bytecode.
 - **Shared Step 2 evidence**: official ChallengeSponsor `challenge:01` / `challenge:02` and the
   Account B control transaction.
-- **50 Foundry tests**: unit, fuzz, exact-slot parallel proof, ownership/operator matrix, admin
-  and vault-exit flow.
+- **51 Foundry tests**: 50 unit/fuzz tests (exact-slot parallel proof, ownership/operator matrix,
+  admin and vault-exit flow) plus a stateful invariant suite (3 invariants over 6,400 randomized
+  `willPay` calls with 0 reverts: budget accounting, nonce marking, never-reverts).
 
 ### Compared with the Track 1 starter template
 
@@ -48,7 +68,7 @@ different senders never touch a shared storage slot and stay parallel.
 | Parallel-safety evidence | comments only | `vm.record()` test asserting the exact sender-scoped slots and disjoint write sets |
 | Malformed `payerData` | — | fuzz-tested: always returns `false`, never reverts |
 | Admin hygiene | basic | operator matrix, ownership transfer moves a default operator, zero grants rejected, pause/unpause split, vault exit helpers |
-| Tests | — | 50 Foundry tests |
+| Tests | — | 51 Foundry tests (incl. stateful invariants) |
 | Live evidence | — | 300 PHRS locked; 4 real `0x53` txs (A valid, C with A's unused voucher while C has budget, A replay, B control) + 14-case `eth_call` matrix + official ChallengeSponsor evidence |
 
 ---
@@ -147,6 +167,38 @@ node scripts/issue-voucher.mjs \
   --max-gas 150000 --max-fee-gwei 10 --nonce 1
 ```
 
+## Use it from your own app
+
+1. Issue a voucher for the exact calldata (`issue-voucher.mjs`, above) — it produces the 213-byte `payerData`.
+2. Sign the `0x53` envelope with the vendored encoder and broadcast it:
+
+```js
+import { ethers } from 'ethers';
+import { signSponsoredTransaction } from './scripts/lib/sponsored_tx.js';
+
+const provider = new ethers.JsonRpcProvider('https://atlantic.dplabs-internal.com');
+const sender = new ethers.Wallet(process.env.SENDER_KEY, provider);
+const tx = {
+  chainId: 688689n,
+  nonce: await provider.getTransactionCount(sender.address, 'pending'),
+  maxPriorityFeePerGas: 0n,
+  maxFeePerGas: 10_000_000_000n, // <= policy cap and voucher cap
+  gasLimit: 100_000n, // <= maxGasLimitPerTx
+  to: '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983', // allowlisted target
+  value: 0n,
+  data: '0xa444f5e9…', // allowlisted selector; the voucher binds keccak256(data)
+  accessList: [],
+  payer: '0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce',
+  payerData, // 213-byte voucher from issue-voucher.mjs
+};
+const { raw, hash } = signSponsoredTransaction(sender, tx);
+await provider.send('eth_sendRawTransaction', [raw]);
+console.log(hash);
+```
+
+3. Preview before broadcasting with `eth_call` (`from: sender`, `payer`, `payerData`), or replay the
+   recorded decision matrix (`node scripts/replay-decision-matrix.mjs`).
+
 ---
 
 ## Repository layout
@@ -154,12 +206,15 @@ node scripts/issue-voucher.mjs \
 ```
 src/VoucherQuotaSponsor.sol        # policy contract (ISponsor implementation)
 src/interfaces/ISponsor.sol        # official 8-field PaymentContext + registry ABI
-test/VoucherQuotaSponsor.t.sol     # 50 Foundry tests (unit, fuzz, parallel-write proof)
+test/VoucherQuotaSponsor.t.sol     # 50 unit/fuzz tests
+test/VoucherQuotaSponsorInvariant.t.sol # stateful invariant suite (3 invariants, 6,400 calls)
 test/mocks/MockSponsorRegistry.sol
 scripts/deploy.mjs                 # deploy to Atlantic
 scripts/configure.mjs              # allowlist + gas cap + lock 300 PHRS + grant A/B/C budgets
 scripts/live-demo.mjs              # 4 live 0x53 cases (A valid, C spoof, A replay, B control)
 scripts/decision-matrix.mjs        # read-only eth_call decision matrix at a stated block
+scripts/replay-decision-matrix.mjs # zero-key replay of the 14 recorded matrix cases at block 34656140
+scripts/verify-bytecode.mjs        # zero-key: on-chain runtime code == local build modulo immutables
 scripts/verify-evidence.mjs        # read-only re-verification of the recorded txs (no keys needed)
 scripts/issue-voucher.mjs          # offline EIP-712 voucher issuer
 scripts/lib/sponsored_tx.js        # 0x53 RLP encoder (vendored from official starter kit, Apache-2.0)
@@ -183,12 +238,14 @@ Requirements: Node >= 18.18, [Foundry](https://book.getfoundry.sh/) (`forge`), a
 cp .env.example ../.env.voucher-quota-sponsor   # fill PRIVATE_KEY_DEPLOYER / _A / _B / _C
 # (PHAROS_ENV_FILE=<path>, ./.env and ../.env.voucher-quota-sponsor are all supported; .env is gitignored)
 npm install
-forge test -vv              # 50 tests
+forge test -vv              # 51 tests (50 unit/fuzz + invariant suite)
 npm run deploy              # writes deployments/atlantic.json
 npm run configure           # allowlist, cap, lock 300 PHRS, grant A/B/C 0.005 PHRS each
 npm run demo                # live 0x53: A valid / C spoof / A replay / B control
-node scripts/decision-matrix.mjs   # read-only eth_call matrix (authorizer key signs one test voucher)
-node scripts/verify-evidence.mjs   # read-only; needs only PHAROS_RPC_URL (no private keys)
+npm run verify:all          # forge test + verify-evidence + replay-decision-matrix (all zero-key)
+node scripts/verify-evidence.mjs        # read-only; needs only PHAROS_RPC_URL
+node scripts/replay-decision-matrix.mjs # read-only; needs only PHAROS_RPC_URL, 14 recorded + 4 extra cases
+node scripts/decision-matrix.mjs        # optional regenerate: needs authorizer key, signs two test vouchers (no tx)
 ```
 
 Reproduction notes:
@@ -196,10 +253,13 @@ Reproduction notes:
 - `.env` placement: `loadEnv()` reads `PHAROS_ENV_FILE`, then `./.env`, then `../.env.voucher-quota-sponsor`.
   The repository directory itself contains no `.env`; when submitting, export with `git archive`
   rather than zipping the parent directory (which also contains the starter kit's own `.env`).
-- `verify-evidence.mjs` is read-only and needs only `PHAROS_RPC_URL` (no private keys).
-  `decision-matrix.mjs` sends no transaction but needs `PRIVATE_KEY_DEPLOYER` (the authorizer) to sign
-  one fresh test voucher; A/C addresses come from `evidence/live-sponsor-evidence.json` and the script
-  checks that `authorizer()` matches the signing key.
+- **Zero-key path for reviewers:** `npm run verify:all` runs the Foundry suite, re-reads every live
+  transaction/snapshot from chain at its stated block height, and replays all 14 recorded `eth_call`
+  matrix cases plus 4 extra zero-key cases at block `34656140` — no private keys are needed, only `PHAROS_RPC_URL`.
+- `decision-matrix.mjs` is the generator: it sends no transaction but needs `PRIVATE_KEY_DEPLOYER`
+  (the authorizer) to sign two test vouchers (nonce 2 for `run(1)`, nonce 3 for `run(0)`); A/C
+  addresses come from `evidence/live-sponsor-evidence.json` and the script checks that `authorizer()`
+  matches the signing key. Reviewers should use `replay-decision-matrix.mjs` instead.
 - `configure.mjs` locks **300 PHRS** from the deployer wallet (per the official starter kit, the water
   level at 10 gwei is ≈ 200 PHRS and at 20 gwei ≈ 400 PHRS); use a funded Atlantic deployer or adjust
   `LOCK_TARGET`. If an account is already granted but below 0.005 PHRS, `configure` tops it up with a
@@ -287,7 +347,8 @@ Raw data: `evidence/decision-matrix.json`.
 
 `forge test --gas-report`: `willPay` min `24291`, avg `33064`, median `33628`, max `73200` gas.
 The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas total (envelope +
-`willPay` + target). Deployment cost `1801926` gas; deployed size `8717` bytes.
+`willPay` + target). Deployment cost `1801926` gas; runtime bytecode `7,580` bytes (matches on-chain
+`eth_getCode`); initcode `8,557` bytes.
 
 ---
 
@@ -321,6 +382,7 @@ The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas tot
 
 ## Tests
 
-`forge test -vv` → **50 passed, 0 failed** (unit, fuzz with 256 runs each, and the `vm.record()`
-parallel-write-set proof asserting the exact per-sender slots: `remainingBudgetWei` slot 5 and
-`voucherUsed` slot 7). See `DESIGN.md` for the invariant-to-test mapping.
+`forge test -vv` → **51 passed, 0 failed** (50 unit/fuzz tests with 256 fuzz runs each; a stateful
+invariant suite with 3 invariants × 64 runs × depth 100 = 6,400 randomized `willPay` calls and
+0 reverts; and the `vm.record()` parallel-write-set proof asserting the exact per-sender slots:
+`remainingBudgetWei` slot 5 and `voucherUsed` slot 7). See `DESIGN.md` for the invariant-to-test mapping.

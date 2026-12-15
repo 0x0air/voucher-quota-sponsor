@@ -117,11 +117,12 @@ async function main() {
 
   async function snapshot() {
     const block = await provider.getBlockNumber();
+    const blk = '0x' + block.toString(16);
     const one = async (w) => ({
       address: w.address,
-      balanceWei: (await provider.getBalance(w.address)).toString(),
-      nonce: await provider.getTransactionCount(w.address, 'latest'),
-      remainingBudgetWei: (await sponsor.remainingBudgetWei(w.address)).toString(),
+      balanceWei: (await provider.getBalance(w.address, blk)).toString(),
+      nonce: await provider.getTransactionCount(w.address, blk),
+      remainingBudgetWei: (await sponsor.remainingBudgetWei(w.address, { blockTag: blk })).toString(),
     });
     return {
       block,
@@ -129,12 +130,12 @@ async function main() {
       B: await one(accountB),
       C: await one(accountC),
       voucherUsed: {
-        A1: await sponsor.voucherUsed(accountA.address, 1n),
-        A2: await sponsor.voucherUsed(accountA.address, 2n),
-        B1: await sponsor.voucherUsed(accountB.address, 1n),
-        C2: await sponsor.voucherUsed(accountC.address, 2n),
+        A1: await sponsor.voucherUsed(accountA.address, 1n, { blockTag: blk }),
+        A2: await sponsor.voucherUsed(accountA.address, 2n, { blockTag: blk }),
+        B1: await sponsor.voucherUsed(accountB.address, 1n, { blockTag: blk }),
+        C2: await sponsor.voucherUsed(accountC.address, 2n, { blockTag: blk }),
       },
-      registryLockedWei: (await registry.lockedBalanceOf(sponsorAddress)).toString(),
+      registryLockedWei: (await registry.lockedBalanceOf(sponsorAddress, { blockTag: blk })).toString(),
     };
   }
 
