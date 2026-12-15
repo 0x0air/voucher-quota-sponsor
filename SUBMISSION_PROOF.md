@@ -93,8 +93,8 @@ all 14 recorded cases plus 4 extra cases with no private keys via `node scripts/
 which re-executes the same `eth_call`s at block `34656140`. The 4 extra cases (also zero-key, built
 from vouchers already in the evidence) cover B replaying its control voucher, B using A's voucher,
 `run(1)` with a `run(0)` voucher, and a non-allowlisted target — all declined. `node scripts/verify-bytecode.mjs` additionally checks
-that the on-chain runtime code (7,580 bytes) equals the local `forge build` output except for the
-224 bytes of immutable values (7 ranges).
+that the on-chain runtime code (7,580 bytes; initcode 8,557 bytes) equals the local `forge build`
+output except for the 224 bytes of immutable values (7 ranges).
 
 ## 3. Official ChallengeSponsor boundary evidence (shared Step 2 requirement)
 
