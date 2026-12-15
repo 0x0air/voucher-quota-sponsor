@@ -1,0 +1,238 @@
+{
+  "generatedAt": "2026-12-15T18:16:37.110Z",
+  "network": "Pharos Atlantic Testnet",
+  "chainId": 688689,
+  "sponsor": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+  "blockNumber": 34656140,
+  "source": "extra-zero-key-replay",
+  "note": "Read-only eth_call cases built from vouchers already recorded in evidence/decision-matrix.json and evidence/live-sponsor-evidence.json; evaluated at the same block as the recorded matrix. No transactions, no signatures.",
+  "inputEncoding": "cases[].ctx is the exact PaymentContext tuple passed to eth_call: [chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas, [[to, value, data]], payerData] (uints as decimal strings)",
+  "cases": [
+    {
+      "id": "extra-B-replayed-voucher-nonce1",
+      "source": "extra",
+      "from": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "B reuses its control voucher (nonce 1, already consumed)",
+      "ctx": [
+        "688689",
+        "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0xf61e5ee1b7d09ad704708cfadbef150711c3d7568c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000001d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2277508d40cf62efea264c495cb35a6ab3f3b1e180af95698e90dd0c67665cfd557650d3fb1bb0220c51f59903f57f4545654d5b0c33d5c05496c9de3fd3289cbd11b"
+      ]
+    },
+    {
+      "id": "extra-B-uses-A-voucher",
+      "source": "extra",
+      "from": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "B uses A voucher nonce 2 -> voucher.sender mismatch",
+      "ctx": [
+        "688689",
+        "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+      ]
+    },
+    {
+      "id": "extra-A-run1-with-run0-voucher",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "run(1) calldata with a voucher signed for run(0) -> callDataHash mismatch",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be400000000000000000000000000000000000000000000000000000000000000000306bca29af0c969d45abe699c81ff362c08b08e90b6a12cacd1c3acc9546bf4f06c63713d356aa355c92758a05b7c481c14873936990888e07a42e93e362339c21bed3afdf3e0cb2cd6b20d34223f0e50ebca16f668c05b8d477849579c43c7a31c"
+      ]
+    },
+    {
+      "id": "extra-A-non-allowlisted-target",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "target SponsorRegistry is not allowlisted",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+      ]
+    },
+    {
+      "id": "extra-A-gaslimit-equals-voucher-cap",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": true,
+      "result": true,
+      "pass": true,
+      "note": "gasLimit 150000 == voucher maxGasLimit -> approved",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "150000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+      ]
+    },
+    {
+      "id": "extra-A-gaslimit-over-voucher-cap",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "gasLimit 150001 > voucher maxGasLimit -> declined",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "150001",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+      ]
+    },
+    {
+      "id": "extra-A-maxfee-equals-voucher-cap",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": true,
+      "result": true,
+      "pass": true,
+      "note": "maxFeePerGas 10 gwei == voucher maxFeePerGas == policy cap -> approved",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21b"
+      ]
+    },
+    {
+      "id": "extra-A-sigv-29",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "signature v byte = 29 (only 27/28 accepted) -> declined",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f1176167d80925706889263b57988c471c7a7a6ad809372c833ed19481ee6a8fc21d"
+      ]
+    },
+    {
+      "id": "extra-A-low-s-boundary",
+      "source": "extra",
+      "from": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "expect": false,
+      "result": false,
+      "pass": true,
+      "note": "s = LOW_S_MAX + 1 (malleable high-s boundary) -> declined",
+      "ctx": [
+        "688689",
+        "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+        "0",
+        "100000",
+        "10000000000",
+        "0",
+        [
+          [
+            "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            "0",
+            "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+          ]
+        ],
+        "0x38b0becf230c9aa9cbef309d8c79e07d4bb6aa7c8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e900000000000249f000000000000000000000000000000000000000000000000000000002540be4000000000000000000000000000000000000000000000000000000000000000002d7815b9a0482fe155d64be6d6c6f65bb1972bbca79a1896cc46417ea2bb4d2274a8862868bf16b3dde8f8ffc37a3bcb4a8be73d837e6f82c153b3abbc44ab6f17fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a11b"
+      ]
+    }
+  ],
+  "allPassed": true
+}

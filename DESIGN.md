@@ -75,6 +75,7 @@ Per-sender state (written inside `willPay`): `remainingBudgetWei[sender]`,
 | **Gas griefing** — huge `gasLimit` locks budget | `maxGasLimitPerTx` cap and `gasLimit > 0`; reservation is exactly `gasLimit * maxFeePerGas` | `test_Decline_GasLimitTooHigh`, `test_Decline_GasLimitZero`, `test_Voucher_GasExceedsVoucherMaxDeclined`, `test_Approve_ExactCaps` |
 | **Fee griefing** — huge `maxFeePerGas` | policy cap + voucher cap + registry cap (`setVaultMaxGasPrice`); `effectivePriorityFeePerGas <= maxFeePerGas` | `test_Decline_MaxFeeTooHigh`, `test_Voucher_FeeExceedsVoucherMaxDeclined`, `test_Decline_EffectivePriorityFeeTooHigh` |
 | **Replay** — same voucher twice | `voucherUsed[sender][nonce]` | `test_Voucher_ReplayDeclined`, live A-replay tx |
+| **Cross-contract replay** — a voucher signed for one deployment used on another | EIP-712 domain separator binds `chainId` + `verifyingContract` | `test_VoucherCannotBeReplayedOnAnotherDeployment`, `test_DomainSeparatorsDifferAcrossDeployments` |
 | **Cross-sender nonce collision** — A and B both use nonce 7 | nonce map is keyed by `(sender, nonce)` | `test_Voucher_SameNonceDifferentSenders` |
 | **Voucher tampering** — change target/selector/caps/calldata after signing | EIP-712 struct hash covers all fields; signature verified with `ecrecover`; low-s enforced | `test_Voucher_TamperedTargetDeclined`, `_TamperedSelectorDeclined`, `_WrongSignerDeclined`, `_HighSRejected`, `_WrongCalldataDeclined` |
 | **Malformed `payerData`** — ABI-decode revert would be noisy | fixed 213-byte layout parsed with length check + assembly; any malformed input returns `false` | `test_Voucher_MalformedPayerDataDeclined`, `testFuzz_MalformedPayerDataNeverReverts` |
@@ -162,7 +163,7 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 
 ## Test map
 
-`forge test -vv` — 51 tests (50 unit/fuzz + a stateful invariant suite):
+`forge test -vv` — 56 tests (50 unit/fuzz + 4 reusability + a stateful invariant suite):
 
 - **Direct mode:** `test_DirectMode_ApproveAndReserve`, `test_DirectMode_IgnoresMalformedPayerData`
 - **Declines:** `test_Decline_SenderMismatch`, `_WrongTarget`, `_SelectorNotAllowed`, `_NonZeroValue`,
@@ -175,10 +176,16 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   `test_Approve_ExactCaps`, `test_Approve_FourByteCalldata`, `test_AuthorizerRotation_OldVoucherInvalid`
 - **Events:** `test_Event_SponsoredFields`, `test_Event_NoEventOnDecline`
 - **Fuzz:** `testFuzz_MalformedPayerDataNeverReverts`, `testFuzz_DeclineNeverMovesBudget`
-- **Stateful invariants (`test/VoucherQuotaSponsorInvariant.t.sol`, 64 runs × depth 100 = 6,400
-  randomized `willPay` calls, 0 reverts):** `invariant_BudgetAccountingMatchesGhost` (for every
-  sender, `remainingBudgetWei + reservedTotal == initial`), `invariant_UsedNoncesAreMarkedOnChain`,
-  `invariant_WillPayNeverReverts`
+- **Reusability (`test/Reusability.t.sol`):** a second, fully independent deployment (different
+  registry, owner, authorizer, caps `50k gas / 3 gwei`, target and selector):
+  `test_DomainSeparatorsDifferAcrossDeployments`, `test_SecondDeployment_DifferentConfigAndAuthorizer`,
+  `test_VoucherCannotBeReplayedOnAnotherDeployment`, `test_VoucherForOneDeploymentRejectedOnTheOther`
+- **Stateful invariants (`test/VoucherQuotaSponsorInvariant.t.sol`, 256 runs × depth 100 = 25,600
+  randomized calls, 0 reverts):** the handler drives `willPay` plus admin `topUp` (idempotent batch
+  ids), `revokeBudget`, `setLimits` and `pause`; `invariant_BudgetAccountingMatchesGhost` asserts for
+  every sender `remainingBudgetWei + reservedTotal == ghostBudget` across all transitions,
+  `invariant_UsedNoncesAreMarkedOnChain`, `invariant_WillPayNeverReverts`; plus the deterministic
+  liveness test `test_HandlerExercisesBothBranches` (both approve and decline are reached)
 - **Parallelism:** `test_ParallelWriteSetsAreDisjoint` — records storage accesses with `vm.record()`
   and asserts the write set is exactly `remainingBudgetWei[sender]` (slot 5) and
   `voucherUsed[sender][nonce]` (slot 7) for each sender, with empty intersection across senders
@@ -203,8 +210,11 @@ non-zero value, gas/fee over caps, gas over voucher max, malformed `payerData`, 
 `run(1)` voucher, `run(0)` with a `run(0)` voucher, effective priority over max fee, zero gas limit)
 and writes `evidence/decision-matrix.json`. Each case records the exact input `ctx` alongside the
 expected and observed decision, so `scripts/replay-decision-matrix.mjs` can re-execute all 14
-recorded `eth_call`s (plus 4 extra zero-key cases built from the recorded vouchers) at block
-`34656140` with no private keys. No transaction is sent; this proves the
+recorded `eth_call`s at block `34656140` with no private keys. A further 9 zero-key boundary cases
+(same block, same vouchers, including `gasLimit == voucher max` / `max + 1`, `v == 29`,
+`s == LOW_S_MAX + 1`, cross-sender, cross-contract and non-allowlisted target) live in
+`evidence/decision-matrix-extra.json` and are replayed by the same script (23/23 total). No
+transaction is sent; this proves the
 deployed bytecode enforces the policy independently of the unit tests. The
 `run(0)`-with-`run(0)`-voucher row is approved because the policy cannot know the target will revert
 — that is why exact-calldata vouchers and off-chain preflight matter. `scripts/verify-bytecode.mjs`

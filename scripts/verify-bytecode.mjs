@@ -12,6 +12,12 @@ async function main() {
   const local = Buffer.from(String(art.deployedBytecode.object).replace(/^0x/, ''), 'hex');
   const chain = Buffer.from((await provider.getCode(dep.address)).replace(/^0x/, ''), 'hex');
   const refs = art.deployedBytecode.immutableReferences || {};
+  if (Object.keys(refs).length === 0) {
+    console.error(
+      'No immutableReferences found in the forge artifact. Use Foundry >= 1.10 (run `foundryup`) and rebuild with `forge build`.'
+    );
+    process.exit(1);
+  }
   const mask = new Set();
   for (const arr of Object.values(refs)) {
     for (const r of arr) for (let i = r.start; i < r.start + r.length; i++) mask.add(i);

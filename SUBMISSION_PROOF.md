@@ -89,12 +89,23 @@ At block `34656140`, `scripts/decision-matrix.mjs` called the deployed `willPay`
 Raw data: `evidence/decision-matrix.json`. Each case stores the exact input context
 (`cases[].ctx`: `[chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas,
 [[to, value, data]], payerData]`) alongside its expected and recorded decision. Anyone can replay
-all 14 recorded cases plus 4 extra cases with no private keys via `node scripts/replay-decision-matrix.mjs`,
-which re-executes the same `eth_call`s at block `34656140`. The 4 extra cases (also zero-key, built
-from vouchers already in the evidence) cover B replaying its control voucher, B using A's voucher,
-`run(1)` with a `run(0)` voucher, and a non-allowlisted target — all declined. `node scripts/verify-bytecode.mjs` additionally checks
+all 14 recorded cases plus 9 extra cases with no private keys via `node scripts/replay-decision-matrix.mjs`,
+which re-executes the same `eth_call`s at block `34656140` (23/23). The 9 extra cases live in
+`evidence/decision-matrix-extra.json` (also zero-key, built from vouchers already in the evidence):
+B replaying its control voucher, B using A's voucher, `run(1)` with a `run(0)` voucher, a
+non-allowlisted target, `gasLimit == voucher max` (approve), `gasLimit == voucher max + 1`
+(decline), `maxFeePerGas == voucher cap` (approve), `v == 29` (decline), and `s == LOW_S_MAX + 1`
+(decline). `node scripts/verify-bytecode.mjs` additionally checks
 that the on-chain runtime code (7,580 bytes; initcode 8,557 bytes) equals the local `forge build`
 output except for the 224 bytes of immutable values (7 ranges).
+
+### 2c. Reusability
+
+`test/Reusability.t.sol` (4 tests) deploys a second, fully independent sponsor with a different
+registry mock, owner, authorizer, caps (`50k gas / 3 gwei`), target and selector, and drives
+approve / replay-decline / cross-sender-decline / wrong-authorizer / cap-change end to end. It also
+asserts the EIP-712 domain separators differ across deployments and that a voucher signed for one
+deployment is declined on another with identical config (`test_VoucherCannotBeReplayedOnAnotherDeployment`).
 
 ## 3. Official ChallengeSponsor boundary evidence (shared Step 2 requirement)
 
@@ -126,7 +137,7 @@ of identity isolation.
 ## 4. Reproducibility
 
 ```bash
-# 1. Contract tests (51 tests: 50 unit/fuzz + stateful invariants over 6,400 randomized calls)
+# 1. Contract tests (56 tests: 50 unit/fuzz + 4 reusability + stateful invariants over 25,600 randomized calls)
 npm install
 forge test -vv
 
@@ -134,7 +145,7 @@ forge test -vv
 #    Re-reads every before/after snapshot at its stated block height and computes deltas from chain data.
 node scripts/verify-evidence.mjs
 
-# 3. Zero-key replay of all 14 recorded eth_call decision cases at block 34656140
+# 3. Zero-key replay of all 14 recorded + 9 extra eth_call decision cases at block 34656140
 node scripts/replay-decision-matrix.mjs
 
 # 4. Zero-key check: on-chain runtime bytecode == local build modulo immutable values
@@ -166,7 +177,7 @@ stateChecks: code present, deploy tx found, selector allowed, vault locked > 299
              voucherUsed A1/B1 true, A2/C2 false, budgets A=0.004 B=0.004 C=0.005
 allPassed: true
 
-node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14/14, block 34656140)
+node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14 recorded + 9 extra, block 34656140)
 node scripts/verify-bytecode.mjs         -> BYTECODE_MATCH (7,580 bytes, 7 immutable ranges masked, 0 diffs)
 ```
 

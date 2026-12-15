@@ -13,6 +13,6 @@ line_length = 120
 tab_width = 4
 
 [invariant]
-runs = 64
+runs = 256
 depth = 100
 fail_on_revert = true
