@@ -21,10 +21,12 @@ export const VOUCHER_TYPES = {
 };
 
 export function voucherDomain(chainId, verifyingContract) {
+  const id = Number(chainId);
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('invalid chainId: ' + chainId);
   return {
     name: VOUCHER_DOMAIN_NAME,
     version: VOUCHER_DOMAIN_VERSION,
-    chainId: Number(chainId),
+    chainId: id,
     verifyingContract: ethers.getAddress(verifyingContract),
   };
 }

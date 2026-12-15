@@ -4,40 +4,32 @@ pragma solidity ^0.8.20;
 import {ISponsor, ISponsorRegistry} from "./interfaces/ISponsor.sol";
 
 /// @title VoucherQuotaSponsor
-/// @notice Reusable Track 1 sponsor policy for Pharos Atlantic native sponsored transactions (type 0x53).
+/// @notice Sponsor policy for Pharos Atlantic native sponsored transactions (type 0x53).
 ///
-/// Policy enforced by `willPay(PaymentContext)`:
-///   1. `ctx.sender == msg.sender` — only the real sender can describe itself (direct callers included).
-///   2. Exactly one call, `value == 0`, target + 4-byte selector allowlisted.
-///   3. `gasLimit` and `maxFeePerGas` capped.
-///   4. Per-sender budget reserved as `gasLimit * maxFeePerGas` (no shared global counter).
-///   5. Optional EIP-712 voucher in `payerData`, bound to sender / target / selector / caps / nonce
-///      and `keccak256(callData)` (exact-calldata authorization), signed by `authorizer`; a nonce is
-///      single-use per sender.
+/// `willPay` accepts only the real sender (`ctx.sender == msg.sender`), on the right chain,
+/// while not paused, with a single zero-value call to an allowlisted target and selector,
+/// gas and fee caps, and, when enabled, an EIP-712 voucher in `payerData` signed by
+/// `authorizer`. It reserves `gasLimit * maxFeePerGas` from the sender's budget. Vouchers
+/// bind sender, target, selector, caps, nonce and `keccak256(callData)`; each nonce is
+/// single-use per sender.
 ///
-/// Parallel-execution safety:
-///   Every storage write in `willPay` is keyed by `msg.sender`:
-///     - `remainingBudgetWei[msg.sender]`
-///     - `voucherUsed[msg.sender][voucherNonce]`
-///   No shared slot is written on the sponsorship path, so transactions from different senders
-///   do not conflict in Pharos' parallel scheduler. Configuration is read-only during `willPay`.
+/// Parallel execution: `willPay` writes only `remainingBudgetWei[msg.sender]` and
+/// `voucherUsed[msg.sender][nonce]`, so senders never write a shared slot. Configuration
+/// is read-only on this path.
 ///
-/// Determinism:
-///   `willPay` reads no `block.timestamp`, `block.number` or `blockhash` and makes no external calls
-///   (only the `ecrecover` precompile). Every node reaches the same decision.
+/// Determinism: `willPay` reads no `block.timestamp`, `block.number` or `blockhash`, and
+/// makes no external call other than the `ecrecover` precompile.
 contract VoucherQuotaSponsor is ISponsor {
-    // ---------------------------------------------------------------------
     // EIP-712 voucher
-    // ---------------------------------------------------------------------
 
     bytes32 public constant VOUCHER_TYPEHASH = keccak256(
         "Voucher(address sender,address target,bytes4 selector,uint64 maxGasLimit,uint256 maxFeePerGas,uint256 nonce,bytes32 callDataHash)"
     );
 
-    /// @notice EIP-712 domain separator, cached at deployment for this chain and contract.
+    /// @notice EIP-712 domain separator, fixed at deployment.
     bytes32 public immutable DOMAIN_SEPARATOR;
 
-    /// @notice payerData layout (fixed 213 bytes, big-endian, no ABI padding):
+    /// @notice Fixed 213-byte payerData layout (big-endian, no ABI padding):
     ///   [0:20]    address sender
     ///   [20:40]   address target
     ///   [40:44]   bytes4  selector
@@ -50,12 +42,10 @@ contract VoucherQuotaSponsor is ISponsor {
     ///   [212:213] uint8   v (27 or 28)
     uint256 public constant VOUCHER_DATA_LENGTH = 213;
 
-    /// @dev EIP-2 low-s upper bound: reject malleable signatures.
+    /// @dev EIP-2 low-s upper bound. Rejects malleable signatures.
     uint256 private constant LOW_S_MAX = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
 
-    // ---------------------------------------------------------------------
     // Configuration
-    // ---------------------------------------------------------------------
 
     ISponsorRegistry public immutable registry;
 
@@ -72,10 +62,10 @@ contract VoucherQuotaSponsor is ISponsor {
     /// @notice target => selector => allowed.
     mapping(address => mapping(bytes4 => bool)) public allowedSelectorFor;
 
-    /// @notice sender => budget left, in wei of upfront reservation (`gasLimit * maxFeePerGas`).
+    /// @notice Remaining budget per sender, in wei. Reserved upfront as gasLimit * maxFeePerGas.
     mapping(address => uint256) public remainingBudgetWei;
 
-    /// @notice sender => true once the initial budget has been granted (grants never repeat).
+    /// @notice Set once an account has a budget: granted, topped up or revoked.
     mapping(address => bool) public granted;
 
     /// @notice sender => voucher nonce => consumed.
@@ -84,9 +74,7 @@ contract VoucherQuotaSponsor is ISponsor {
     /// @notice operator top-up batch id => applied (idempotent retries).
     mapping(bytes32 => bool) public topUpApplied;
 
-    // ---------------------------------------------------------------------
-    // Events / errors
-    // ---------------------------------------------------------------------
+    // Events and errors
 
     event Sponsored(
         address indexed sender,
@@ -162,14 +150,11 @@ contract VoucherQuotaSponsor is ISponsor {
         emit VoucherRequiredSet(true);
     }
 
-    // ---------------------------------------------------------------------
     // Sponsorship
-    // ---------------------------------------------------------------------
 
     /// @inheritdoc ISponsor
     function willPay(PaymentContext calldata ctx) external override returns (bool) {
-        // Trust only msg.sender. During sponsorship the node calls as the recovered sender;
-        // a direct caller can therefore only ever describe itself.
+        // The node calls as the recovered sender, so a direct caller can only describe itself.
         if (ctx.sender != msg.sender) return false;
         if (paused) return false;
         if (ctx.chainId != block.chainid) return false;
@@ -186,10 +171,10 @@ contract VoucherQuotaSponsor is ISponsor {
         }
         if (!allowedSelectorFor[c.to][selector]) return false;
         if (ctx.gasLimit == 0 || ctx.gasLimit > maxGasLimitPerTx) return false;
-        if (ctx.maxFeePerGas > maxFeePerGasCap) return false;
+        if (ctx.maxFeePerGas == 0 || ctx.maxFeePerGas > maxFeePerGasCap) return false;
         if (ctx.effectivePriorityFeePerGas > ctx.maxFeePerGas) return false;
-        // Defensive: reject contexts whose upfront reservation would overflow. Only reachable if an
-        // owner configured an extreme maxFeePerGasCap; keeps willPay a clean false instead of a revert.
+        // Guard against overflow in the reservation below. Only reachable with an extreme
+        // owner-configured maxFeePerGasCap; return false instead of reverting.
         if (ctx.maxFeePerGas > type(uint256).max / ctx.gasLimit) return false;
 
         uint256 voucherNonce = 0;
@@ -210,7 +195,7 @@ contract VoucherQuotaSponsor is ISponsor {
         uint256 available = remainingBudgetWei[msg.sender];
         if (available < reserveWei) return false;
 
-        // All writes below are per-sender; a false return earlier has written nothing.
+        // Writes are per-sender only, and every decline above returned before touching storage.
         uint256 remaining = available - reserveWei;
         remainingBudgetWei[msg.sender] = remaining;
         if (voucherChecked) voucherUsed[msg.sender][voucherNonce] = true;
@@ -219,9 +204,7 @@ contract VoucherQuotaSponsor is ISponsor {
         return true;
     }
 
-    // ---------------------------------------------------------------------
     // Voucher verification
-    // ---------------------------------------------------------------------
 
     struct ParsedVoucher {
         address sender;
@@ -234,8 +217,8 @@ contract VoucherQuotaSponsor is ISponsor {
         address signer;
     }
 
-    /// @dev Parses the fixed 213-byte payerData and verifies the EIP-712 signature.
-    ///      Returns ok=false (never reverts) on any malformed input, so `willPay` declines cleanly.
+    /// @dev Parses the 213-byte payerData and checks the EIP-712 signature. Malformed input
+    /// returns ok=false instead of reverting, so willPay can decline.
     function _verifyVoucher(bytes calldata data) internal view returns (bool ok, ParsedVoucher memory v) {
         if (data.length != VOUCHER_DATA_LENGTH) return (false, v);
 
@@ -287,9 +270,7 @@ contract VoucherQuotaSponsor is ISponsor {
         ok = true;
     }
 
-    // ---------------------------------------------------------------------
     // Policy administration (owner / operator)
-    // ---------------------------------------------------------------------
 
     function setTargetSelector(address target, bytes4 selector, bool allowed) external onlyOwner {
         if (target == address(0) || selector == bytes4(0)) revert InvalidConfig();
@@ -334,8 +315,8 @@ contract VoucherQuotaSponsor is ISponsor {
     function transferOwnership(address newOwner) external onlyOwner {
         if (newOwner == address(0)) revert ZeroAddress();
         address oldOwner = owner;
-        // When operator is still the default (the owner), move it with ownership so the old owner
-        // does not keep grant/topUp/pause powers after handing over.
+        // If operator is still the default (the owner), move it with ownership so the old owner
+        // keeps no grant, topUp or pause powers after handing over.
         bool moveOperator = operator == oldOwner;
         owner = newOwner;
         if (moveOperator) {
@@ -345,9 +326,7 @@ contract VoucherQuotaSponsor is ISponsor {
         emit OwnershipTransferred(oldOwner, newOwner);
     }
 
-    // ---------------------------------------------------------------------
     // Budgets (operator)
-    // ---------------------------------------------------------------------
 
     /// @notice Grants the initial budget once per account. Retries never restore spent quota.
     function grantBudget(address account, uint256 amountWei) external onlyOperator {
@@ -359,9 +338,10 @@ contract VoucherQuotaSponsor is ISponsor {
         emit BudgetGranted(account, amountWei);
     }
 
-    /// @notice Adds budget once per batch id (idempotent).
+    /// @notice Adds budget once per batch id (idempotent). Rejects a zero amount.
     function topUp(bytes32 batchId, address account, uint256 addWei) external onlyOperator {
         if (account == address(0)) revert ZeroAddress();
+        if (addWei == 0) revert InvalidConfig();
         if (topUpApplied[batchId]) return;
         topUpApplied[batchId] = true;
         granted[account] = true;
@@ -378,9 +358,7 @@ contract VoucherQuotaSponsor is ISponsor {
         emit BudgetRevoked(account, forfeited);
     }
 
-    // ---------------------------------------------------------------------
     // SponsorRegistry funding helpers (owner)
-    // ---------------------------------------------------------------------
 
     /// @notice Sets this sponsor's gas-price cap in SponsorRegistry. Raising it raises the water level.
     function setVaultMaxGasPrice(uint256 priceWei) external onlyOwner {
@@ -392,8 +370,10 @@ contract VoucherQuotaSponsor is ISponsor {
         registry.lockFor{value: msg.value}(address(this));
     }
 
-    /// @notice Starts a full exit from SponsorRegistry. Sponsorship stops while the exit is pending.
+    /// @notice Starts a full exit from SponsorRegistry and pauses sponsorship.
     function requestVaultExit() external onlyOwner {
+        paused = true;
+        emit PausedSet(true);
         registry.withdraw(registry.lockedBalanceOf(address(this)));
     }
 

@@ -1,45 +1,45 @@
 {
-  "configuredAt": "2026-12-14T21:24:13.932Z",
+  "configuredAt": "2026-12-15T22:05:16.190Z",
   "transactions": [
     {
       "step": "setTargetSelector(ReferenceApp, run)",
-      "txHash": "0x45db0297900fd4c1ebfa7fc16219ed618b63e0fd46fa7085db60a2b3846de908",
-      "blockNumber": 34654963,
+      "txHash": "0x8a4272076a047d48773b4621e7ec2d63ac90515a69409e554d7fb9ec2a2a7bf2",
+      "blockNumber": 34734150,
       "gasUsed": "48714"
     },
     {
       "step": "setVaultMaxGasPrice(10 gwei)",
-      "txHash": "0xcfd38d5dbda40adaa202de6e01569eb15c499b8177f656138e815afb0be63d74",
-      "blockNumber": 34654973,
+      "txHash": "0x592fbd1342dda724375466134005120ce5d62fa6a38b43e7b94c1895d63dd266",
+      "blockNumber": 34734160,
       "gasUsed": "59576"
     },
     {
       "step": "fundAndLock(300 PHRS)",
-      "txHash": "0x0e72be0c154b5fd35a87c99fe03acc6486253b58eae21c6e2a370dbe34cab833",
-      "blockNumber": 34654982,
+      "txHash": "0x75a5ca9239accde1b19eef85ca7af34f8e4d06f7d64304734b4367c8282f5265",
+      "blockNumber": 34734169,
       "gasUsed": "69945"
     },
     {
       "step": "grantBudget(A, 0.005 PHRS)",
-      "txHash": "0xb303198cac77289207074c8429d380d79e4d9400dc5def152515ea2fd4ef5fc3",
-      "blockNumber": 34654995,
+      "txHash": "0xce715cdb61f3c7982223eaec40e41aa9725a0b728efab1936baa478c14a5fa47",
+      "blockNumber": 34734179,
       "gasUsed": "70244"
     },
     {
       "step": "grantBudget(B, 0.005 PHRS)",
-      "txHash": "0x45bfde783fbf6798d521dc957f012624fa5aa5b5e8d0e587b429dede1478c563",
-      "blockNumber": 34655005,
+      "txHash": "0x728786e687abd8ecf29405543f8804917a5ff86ca207ad1d4fce7d05555cf401",
+      "blockNumber": 34734189,
       "gasUsed": "70244"
     },
     {
       "step": "grantBudget(C, 0.005 PHRS)",
-      "txHash": "0x0ef2cf5f64b3950489e5791a5ab8729e2ed322f34989508003d06cd116a13711",
-      "blockNumber": 34655015,
+      "txHash": "0x1004e84797f0d043b1b69536850c7464482c13ada56ad725f89349d3e2e16d80",
+      "blockNumber": 34734199,
       "gasUsed": "70244"
     }
   ],
   "state": {
-    "sponsor": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+    "sponsor": "0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7",
     "paused": false,
     "voucherRequired": true,
     "maxGasLimitPerTx": "200000",

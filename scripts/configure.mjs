@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Configures the deployed sponsor: allowlist ReferenceApp.run, cap gas price, lock the water level,
-// and grant A / B / C small budgets for the live demonstration (C has a budget on purpose, so a
-// declined C spoof proves identity isolation rather than insufficient budget).
+// Configures the deployed sponsor: allowlist ReferenceApp.run, cap the vault gas price, lock
+// 300 PHRS, and grant A / B / C budgets. C gets a budget on purpose so its declined spoof
+// proves identity isolation, not an empty budget.
 import { ethers } from 'ethers';
 import {
   artifact,
@@ -74,9 +74,15 @@ async function main() {
       if (remaining < BUDGET) {
         const addWei = BUDGET - remaining;
         const batchId = ethers.keccak256(
-          ethers.solidityPacked(['string', 'uint256', 'address', 'address'], ['configure', CHAIN_ID, dep.address, addr])
+          ethers.solidityPacked(
+            ['string', 'uint256', 'address', 'address', 'uint256'],
+            ['configure', CHAIN_ID, dep.address, addr, remaining]
+          )
         );
         await send(`topUp(${slot}, ${fmt(addWei)} PHRS)`, sponsor.topUp(batchId, addr, addWei), log);
+        if ((await sponsor.remainingBudgetWei(addr)) < BUDGET) {
+          throw new Error(`topUp did not raise ${slot} budget to the target`);
+        }
       }
     }
   }

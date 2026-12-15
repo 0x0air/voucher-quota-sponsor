@@ -7,6 +7,46 @@ import { artifact, assertChain, getProvider, loadEnv, readDeployment, readJson }
 
 const tag = (n) => '0x' + BigInt(n).toString(16);
 
+const EXPECTED_RECORDED = {
+  'A-valid-voucher-nonce2': true,
+  'C-uses-A-voucher': false,
+  'A-replayed-voucher-nonce1': false,
+  'A-wrong-calldata-same-selector': false,
+  'A-wrong-selector': false,
+  'A-nonzero-value': false,
+  'A-gaslimit-over-policy-cap': false,
+  'A-maxfee-over-policy-cap': false,
+  'A-gas-over-voucher-max': false,
+  'A-malformed-payerdata': false,
+  'A-run0-with-run1-voucher': false,
+  'A-run0-voucher-for-run0': true,
+  'A-effective-priority-over-max-fee': false,
+  'A-zero-gaslimit': false,
+};
+
+const EXPECTED_EXTRA = {
+  'extra-B-replayed-voucher-nonce1': false,
+  'extra-B-uses-A-voucher': false,
+  'extra-A-run1-with-run0-voucher': false,
+  'extra-A-non-allowlisted-target': false,
+  'extra-A-gaslimit-equals-voucher-cap': true,
+  'extra-A-gaslimit-over-voucher-cap': false,
+  'extra-A-maxfee-equals-voucher-cap': true,
+  'extra-A-sigv-29': false,
+  'extra-A-low-s-boundary': false,
+};
+
+function checkCaseSet(label, cases, expected) {
+  const keys = Object.keys(expected);
+  const ids = cases.map((c) => c.id);
+  if (ids.length !== keys.length || keys.some((k) => !ids.includes(k))) {
+    throw new Error(label + ' case ids do not match the expected set');
+  }
+  for (const c of cases) {
+    if (c.expect !== expected[c.id]) throw new Error(label + ' case ' + c.id + ' has an unexpected expect');
+  }
+}
+
 async function main() {
   const env = loadEnv();
   const provider = getProvider(env);
@@ -22,6 +62,8 @@ async function main() {
   if (extra.sponsor.toLowerCase() !== dep.address.toLowerCase() || extra.blockNumber !== dm.blockNumber) {
     throw new Error('decision-matrix-extra sponsor/blockNumber does not match decision-matrix.json');
   }
+  checkCaseSet('recorded', dm.cases || [], EXPECTED_RECORDED);
+  checkCaseSet('extra', extra.cases || [], EXPECTED_EXTRA);
   const blk = tag(dm.blockNumber);
 
   const cases = [

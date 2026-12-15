@@ -6,9 +6,9 @@ import {VoucherQuotaSponsor} from "../src/VoucherQuotaSponsor.sol";
 import {ISponsor} from "../src/interfaces/ISponsor.sol";
 import {MockSponsorRegistry} from "./mocks/MockSponsorRegistry.sol";
 
-/// @notice Proves VoucherQuotaSponsor is reusable: a second, fully independent deployment with
-/// different registry, owner, authorizer, caps, target and selector works end to end, and a
-/// voucher is bound to one deployment by the EIP-712 domain separator.
+/// @notice A second independent deployment (different registry, owner, authorizer, caps, target
+/// and selector) works end to end. Vouchers stay bound to one deployment through the EIP-712
+/// domain separator.
 contract ReusabilityTest is Test {
     VoucherQuotaSponsor internal sponsorA;
     VoucherQuotaSponsor internal sponsorB;
@@ -120,38 +120,34 @@ contract ReusabilityTest is Test {
         assertEq(sponsorB.remainingBudgetWei(SENDER), BUDGET - uint256(CAP_GAS_B) * CAP_FEE_B);
         assertTrue(sponsorB.voucherUsed(SENDER, 1));
 
-        // Replay of the same nonce is declined.
         vm.prank(SENDER);
         assertFalse(sponsorB.willPay(ctx));
 
-        // Cross-sender use of the same voucher is declined.
         vm.prank(OTHER_SENDER);
         assertFalse(sponsorB.willPay(ctx));
 
-        // A voucher signed by the other deployment's authorizer is rejected.
         bytes memory wrongAuth =
             _voucherFor(sponsorB, SENDER, TARGET_B, SELECTOR_B, dataB, CAP_GAS_B, CAP_FEE_B, 2, AUTH_A_PK);
         ISponsor.PaymentContext memory ctxWrong = _ctx(SENDER, TARGET_B, dataB, CAP_GAS_B, CAP_FEE_B, wrongAuth);
         vm.prank(SENDER);
         assertFalse(sponsorB.willPay(ctxWrong));
 
-        // The second owner can lower the policy caps independently.
+        // The second owner lowers the policy caps independently.
         vm.prank(OWNER_B);
         sponsorB.setLimits(40_000, CAP_FEE_B);
 
-        // Over the new policy cap -> declined.
         bytes memory v2 = _voucherFor(sponsorB, SENDER, TARGET_B, SELECTOR_B, dataB, CAP_GAS_B, CAP_FEE_B, 2, AUTH_B_PK);
         ISponsor.PaymentContext memory overPolicy = _ctx(SENDER, TARGET_B, dataB, 45_000, CAP_FEE_B, v2);
         vm.prank(SENDER);
         assertFalse(sponsorB.willPay(overPolicy));
 
-        // Within the policy cap but over the voucher's own maxGasLimit -> declined.
+        // Within the policy cap, but over the voucher's own maxGasLimit.
         bytes memory v3 = _voucherFor(sponsorB, SENDER, TARGET_B, SELECTOR_B, dataB, 20_000, CAP_FEE_B, 3, AUTH_B_PK);
         ISponsor.PaymentContext memory overVoucher = _ctx(SENDER, TARGET_B, dataB, 25_000, CAP_FEE_B, v3);
         vm.prank(SENDER);
         assertFalse(sponsorB.willPay(overVoucher));
 
-        // Within both caps -> approved; the declined attempt did not consume nonce 3.
+        // Within both caps. The earlier decline did not consume nonce 3.
         bytes memory v4 = _voucherFor(sponsorB, SENDER, TARGET_B, SELECTOR_B, dataB, 30_000, CAP_FEE_B, 3, AUTH_B_PK);
         ISponsor.PaymentContext memory okCtx = _ctx(SENDER, TARGET_B, dataB, 25_000, CAP_FEE_B, v4);
         vm.prank(SENDER);
@@ -164,13 +160,12 @@ contract ReusabilityTest is Test {
         bytes memory v = _voucherFor(sponsorB, SENDER, TARGET_B, SELECTOR_B, dataB, CAP_GAS_B, CAP_FEE_B, 1, AUTH_B_PK);
         ISponsor.PaymentContext memory ctx = _ctx(SENDER, TARGET_B, dataB, CAP_GAS_B, CAP_FEE_B, v);
 
-        // Same owner, authorizer, caps, target and selector — only the contract address differs.
+        // Same owner, authorizer, caps, target and selector; only the contract address differs.
         vm.prank(SENDER);
         assertFalse(sponsorOther.willPay(ctx));
         assertEq(sponsorOther.remainingBudgetWei(SENDER), BUDGET);
         assertFalse(sponsorOther.voucherUsed(SENDER, 1));
 
-        // The same voucher is valid only on the contract it was signed for.
         vm.prank(SENDER);
         assertTrue(sponsorB.willPay(ctx));
     }
@@ -179,12 +174,11 @@ contract ReusabilityTest is Test {
         bytes memory dataA = abi.encodeWithSelector(SELECTOR_A, uint256(7));
         bytes memory vA = _voucherFor(sponsorA, SENDER, TARGET_A, SELECTOR_A, dataA, CAP_GAS_A, CAP_FEE_A, 1, AUTH_A_PK);
 
-        // sponsorB does not allow TARGET_A, so the call is declined before the voucher is even read.
+        // sponsorB does not allow TARGET_A, so the call is declined before the voucher is read.
         ISponsor.PaymentContext memory ctx = _ctx(SENDER, TARGET_A, dataA, 100_000, CAP_FEE_A, vA);
         vm.prank(SENDER);
         assertFalse(sponsorB.willPay(ctx));
 
-        // The same context is valid on sponsorA.
         vm.prank(SENDER);
         assertTrue(sponsorA.willPay(ctx));
     }

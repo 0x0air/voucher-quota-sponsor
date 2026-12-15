@@ -2,8 +2,8 @@
 
 - **Track:** Track 1 — Custom `willPay` Policy Contract
 - **Network:** Pharos Atlantic Testnet, Chain ID `688689` (native gas token PHRS)
-- **Sponsor contract:** `0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce`
-- **Deploy tx:** `0xd337e71963fea5a28cd3b56cfcc94e414d00086bbbc8bdc3c02d098715713a1c` (block `34654922`)
+- **Sponsor contract:** `0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7`
+- **Deploy tx:** `0xb424dbf701bf775f7cf7c0f2e56c316c01099f9c2c075cbd503283999213984a` (block `34734126`)
 - **SponsorRegistry:** `0x6971878d08a820dcd2ac83a879752788ade4f6c5`
 - **ReferenceApp:** `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` (`run(uint256)`, selector `0xa444f5e9`)
 - **Authorizer / owner / deployer:** `0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57`
@@ -22,13 +22,13 @@ included in this repository (the working copy keeps its `.env` outside the repos
 
 | Step | Tx | Block | State after |
 |---|---|---|---|
-| Deploy (`registry`, owner, authorizer, maxGas `200000`, maxFee `10 gwei`) | `0xd337e719…3a1c` | `34654922` | `paused=false`, `voucherRequired=true`, deploy gas `1801926` |
-| `setTargetSelector(ReferenceApp, 0xa444f5e9, true)` | `0x45db0297…e908` | `34654963` | only `run(uint256)` on ReferenceApp allowed |
-| `setVaultMaxGasPrice(10 gwei)` | `0xcfd38d5d…3d74` | `34654973` | registry cap = `10 gwei` |
-| `fundAndLock(300 PHRS)` | `0x0e72be0c…a833` | `34654982` | `lockedBalanceOf(sponsor) = 300 PHRS` (water level at 10 gwei ≈ 200) |
-| `grantBudget(A, 0.005 PHRS)` | `0xb303198c…5fc3` | `34654995` | A budget = `0.005 PHRS` |
-| `grantBudget(B, 0.005 PHRS)` | `0x45bfde78…c563` | `34655005` | B budget = `0.005 PHRS` |
-| `grantBudget(C, 0.005 PHRS)` | `0x0ef2cf5f…3711` | `34655015` | C budget = `0.005 PHRS` (C has a budget on purpose — see below) |
+| Deploy (`registry`, owner, authorizer, maxGas `200000`, maxFee `10 gwei`) | `0xb424dbf7…984a` | `34734126` | `paused=false`, `voucherRequired=true`, deploy gas `1826970` |
+| `setTargetSelector(ReferenceApp, 0xa444f5e9, true)` | `0x8a427207…7bf2` | `34734150` | only `run(uint256)` on ReferenceApp allowed |
+| `setVaultMaxGasPrice(10 gwei)` | `0x592fbd13…d266` | `34734160` | registry cap = `10 gwei` |
+| `fundAndLock(300 PHRS)` | `0x75a5ca92…5265` | `34734169` | `lockedBalanceOf(sponsor) = 300 PHRS` (water level at 10 gwei ≈ 200) |
+| `grantBudget(A, 0.005 PHRS)` | `0xce715cdb…fa47` | `34734179` | A budget = `0.005 PHRS` |
+| `grantBudget(B, 0.005 PHRS)` | `0x728786e6…f401` | `34734189` | B budget = `0.005 PHRS` |
+| `grantBudget(C, 0.005 PHRS)` | `0x1004e847…6d80` | `34734199` | C budget = `0.005 PHRS` (C has a budget on purpose — see below) |
 
 Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 
@@ -43,15 +43,15 @@ v1, chain `688689`, verifying contract = sponsor):
 
 Each voucher also commits to `callDataHash = keccak256(run(1))`; `payerData` is 213 bytes
 (`r||s||v` signature appended). Every transaction used `gasLimit = 100000`, `maxFeePerGas = 10 gwei`,
-`value = 0`, target `ReferenceApp.run(1)`, `payer = 0x8FD3…bFce`. Reservation =
+`value = 0`, target `ReferenceApp.run(1)`, `payer = 0xC8Ad…81b7`. Reservation =
 `100000 × 10 gwei = 0.001 PHRS`.
 
 | Case | Tx | Block | Status | Gas used | Fee bearer | Quota / balance evidence |
 |---|---|---|---|---|---|---|
-| **A + valid voucher (nonce 1)** | [`0x195caf61…d20a`](https://atlantic.pharosscan.xyz/tx/0x195caf619d589918db55e2ddf0ec6887491cd19047f357295344a19fdcaad20a) | `34655047` | `0x1` | `71397` (`0.000071397 PHRS`) | **Sponsor** (vault `300 → 299.999928603 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; A budget `0.005 → 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
-| **C + A's unused voucher (nonce 2)** | [`0x835b6562…9545`](https://atlantic.pharosscan.xyz/tx/0x835b6562597f2674e65dae19c9ed5eca78b75f601cb12667f8da3956094e9545) | `34655060` | `0x0` | `38498` (`0.000038498 PHRS`) | **Sender C** (`0.019912318 → 0.01987382 PHRS`) | **C has a 0.005 PHRS budget**, so the decline is identity isolation (`voucher.sender = A != C`), not an empty budget; C budget unchanged at `0.005 PHRS`; `voucherUsed[A][2]` and `voucherUsed[C][2]` stay `false`; no `Sponsored` log; sponsor vault unchanged |
-| **A + replayed voucher (nonce 1)** | [`0xcda3f228…8eac`](https://atlantic.pharosscan.xyz/tx/0xcda3f2284d0e014660b8745948ba2869b8f479150b7e5a306101862bfe408eac) | `34655081` | `0x0` | `41520` (`0.00004152 PHRS`) | **Sender A** (`0.019881243 → 0.019839723 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
-| **B control + valid voucher (nonce 1)** | [`0xe430ab8b…6dbb`](https://atlantic.pharosscan.xyz/tx/0xe430ab8baa68d040886d99d6e0959754baa81c43e645524626a1683969536dbb) | `34655104` | `0x1` | `71401` (`0.000071401 PHRS`) | **Sponsor** (vault `299.999928603 → 299.999857202 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; B budget `0.005 → 0.004 PHRS`; B balance delta `0`; `voucherUsed[B][1] = true` |
+| **A + valid voucher (nonce 1)** | [`0xd3241495…36e2`](https://atlantic.pharosscan.xyz/tx/0xd32414959c79813dbbcb7a93359bc9d2d622ca08fa8b68e783c76040020636e2) | `34734255` | `0x1` | `71443` (`0.000071443 PHRS`) | **Sponsor** (vault `300 → 299.999928557 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; A budget `0.005 → 0.004 PHRS`; A balance delta `0`; `voucherUsed[A][1] = true` |
+| **C + A's unused voucher (nonce 2)** | [`0xaebde52a…115e`](https://atlantic.pharosscan.xyz/tx/0xaebde52a6c84d703cd8feb0f957c465d9d86647e603716f0bb4e8031525b115e) | `34734268` | `0x0` | `38552` (`0.000038552 PHRS`) | **Sender C** (`0.01987382 → 0.019835268 PHRS`) | **C has a 0.005 PHRS budget**, so the decline is identity isolation (`voucher.sender = A != C`), not an empty budget; C budget unchanged at `0.005 PHRS`; `voucherUsed[A][2]` and `voucherUsed[C][2]` stay `false`; no `Sponsored` log; sponsor vault unchanged |
+| **A + replayed voucher (nonce 1)** | [`0xbaf0d1b2…be55`](https://atlantic.pharosscan.xyz/tx/0xbaf0d1b222fe6e6fb45c009f7706e752482fe10bfcf8234d2d6e577c4bc4be55) | `34734290` | `0x0` | `41566` (`0.000041566 PHRS`) | **Sender A** (`0.019839723 → 0.019798157 PHRS`) | declined (`voucherUsed[A][1]`); no `Sponsored` log; A budget unchanged at `0.004 PHRS`; sponsor vault unchanged |
+| **B control + valid voucher (nonce 1)** | [`0xb6c66bf1…d64d`](https://atlantic.pharosscan.xyz/tx/0xb6c66bf11f5c11b9c6adfbc05fa4d1d8b36dd0ac598425b1c724af29b612d64d) | `34734303` | `0x1` | `71455` (`0.000071455 PHRS`) | **Sponsor** (vault `299.999928557 → 299.999857102 PHRS`) | `Sponsored`: `reservedWei = 1000000000000000`, `remainingWei = 4000000000000000`, `voucherNonce = 1`; B budget `0.005 → 0.004 PHRS`; B balance delta `0`; `voucherUsed[B][1] = true` |
 
 Boundary summary:
 
@@ -62,7 +62,7 @@ Boundary summary:
 - **Replay protection:** the same voucher cannot be used twice; the second attempt is declined and
   charged to A.
 - **Fee attribution:** approved transactions' gas came from the sponsor's `SponsorRegistry` locked
-  balance (`-0.000071397` and `-0.000071401 PHRS`); both senders' balance deltas are exactly `0`.
+  balance (`-0.000071443` and `-0.000071455 PHRS`); both senders' balance deltas are exactly `0`.
   Declined transactions left the vault untouched and charged their senders exactly
   `gasUsed × effectiveGasPrice`.
 - **Quota accounting:** `willPay` reserved exactly `gasLimit × maxFeePerGas = 0.001 PHRS`
@@ -75,7 +75,7 @@ snapshots, balances, nonces, block numbers): `evidence/live-sponsor-evidence.jso
 
 ### 2b. Read-only `eth_call` decision matrix
 
-At block `34656140`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` for
+At block `34734349`, `scripts/decision-matrix.mjs` called the deployed `willPay` via `eth_call` for
 14 contexts (no transaction, no state change). All matched expectations:
 
 - **Approved (`true`)**: A with a fresh exact-calldata voucher (nonce 2) for `run(1)` within caps;
@@ -90,14 +90,15 @@ Raw data: `evidence/decision-matrix.json`. Each case stores the exact input cont
 (`cases[].ctx`: `[chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas,
 [[to, value, data]], payerData]`) alongside its expected and recorded decision. Anyone can replay
 all 14 recorded cases plus 9 extra cases with no private keys via `node scripts/replay-decision-matrix.mjs`,
-which re-executes the same `eth_call`s at block `34656140` (23/23). The 9 extra cases live in
+which re-executes the same `eth_call`s at block `34734349` (23/23). The 9 extra cases live in
 `evidence/decision-matrix-extra.json` (also zero-key, built from vouchers already in the evidence):
 B replaying its control voucher, B using A's voucher, `run(1)` with a `run(0)` voucher, a
 non-allowlisted target, `gasLimit == voucher max` (approve), `gasLimit == voucher max + 1`
 (decline), `maxFeePerGas == voucher cap` (approve), `v == 29` (decline), and `s == LOW_S_MAX + 1`
 (decline). `node scripts/verify-bytecode.mjs` additionally checks
-that the on-chain runtime code (7,580 bytes; initcode 8,557 bytes) equals the local `forge build`
-output except for the 224 bytes of immutable values (7 ranges).
+that the on-chain runtime code (7,696 bytes; initcode 8,673 bytes) equals the local `forge build`
+output except for the 224 bytes of immutable values (7 ranges), and checks the on-chain
+`registry()` and `DOMAIN_SEPARATOR()` values.
 
 ### 2c. Reusability
 
@@ -126,10 +127,10 @@ are not part of this repository).
 These cover the required boundaries: identity/call isolation, fee attribution and quota accounting,
 the Account B control transaction, and the protocol rule that an approved call whose target reverts
 still consumes sponsor quota. In addition, this submission includes its own Account B control
-transaction on `VoucherQuotaSponsor` (`0xe430ab8b…6dbb`).
+transaction on `VoucherQuotaSponsor` (`0xb6c66bf1…d64d`).
 
 Note on the official C-spoof row: identity isolation is proven by our own sponsor's C-spoof
-transaction (`0x835b6562…`), where C holds a 0.005 PHRS budget and is still declined. In the
+transaction (`0xaebde52a…`), where C holds a 0.005 PHRS budget and is still declined. In the
 official ChallengeSponsor `challenge:01` evidence, C has zero budget, so its preview shows
 `InsufficientBudget`; treat that official transaction as supplementary rather than standalone proof
 of identity isolation.
@@ -137,7 +138,7 @@ of identity isolation.
 ## 4. Reproducibility
 
 ```bash
-# 1. Tests (66 Foundry tests: 50 unit/fuzz + 4 reusability + 10 guards + stateful invariants over
+# 1. Tests (68 Foundry tests: 51 unit/fuzz + 4 reusability + 11 guards + stateful invariants over
 #    25,600 randomized calls; plus 3 offline JS tests for the shared voucher helper)
 npm install
 npm run test:js
@@ -147,7 +148,7 @@ forge test -vv
 #    Re-reads every before/after snapshot at its stated block height and computes deltas from chain data.
 node scripts/verify-evidence.mjs
 
-# 3. Zero-key replay of all 14 recorded + 9 extra eth_call decision cases at block 34656140
+# 3. Zero-key replay of all 14 recorded + 9 extra eth_call decision cases at block 34734349
 node scripts/replay-decision-matrix.mjs
 
 # 4. Zero-key check: on-chain runtime bytecode == local build modulo immutable values
@@ -171,16 +172,17 @@ npm run demo
 ```
 status: EVIDENCE_VERIFIED
 historicalSnapshotsRequeried: true (all 8 before/after snapshots re-read at their stated blocks match)
-A-valid-voucher          : ok, status 1, block 34655047, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
-C-spoofed-voucher        : ok, status 0, block 34655060, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
-A-replayed-voucher       : ok, status 0, block 34655081, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
-B-control-valid-voucher  : ok, status 1, block 34655104, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
+A-valid-voucher          : ok, status 1, block 34734255, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
+C-spoofed-voucher        : ok, status 0, block 34734268, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
+A-replayed-voucher       : ok, status 0, block 34734290, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
+B-control-valid-voucher  : ok, status 1, block 34734303, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
 stateChecks: code present, deploy tx found, selector allowed, vault locked > 299 PHRS,
              voucherUsed A1/B1 true, A2/C2 false, budgets A=0.004 B=0.004 C=0.005
 allPassed: true
 
-node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14 recorded + 9 extra, block 34656140)
-node scripts/verify-bytecode.mjs         -> BYTECODE_MATCH (7,580 bytes, 7 immutable ranges masked, 0 diffs)
+node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14 recorded + 9 extra, block 34734349)
+node scripts/verify-bytecode.mjs         -> BYTECODE_MATCH (7,696 bytes, 7 immutable ranges masked, 0 diffs;
+                                            registry and DOMAIN_SEPARATOR match)
 ```
 
 ## 5. Secret scan

@@ -1,15 +1,15 @@
 {
   "network": "Pharos Atlantic Testnet",
   "chainId": 688689,
-  "address": "0x8FD36DB43E6a91989f1295ca7e67f4253De9bFce",
+  "address": "0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7",
   "deployer": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
   "authorizer": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
   "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
   "maxGasLimitPerTx": "200000",
   "maxFeePerGasCapWei": "10000000000",
   "maxFeePerGasCapGwei": "10.0",
-  "deployTxHash": "0xd337e71963fea5a28cd3b56cfcc94e414d00086bbbc8bdc3c02d098715713a1c",
-  "blockNumber": 34654922,
-  "gasUsed": "1801926",
-  "deployedAt": "2026-12-14T21:22:59.520Z"
+  "deployTxHash": "0xb424dbf701bf775f7cf7c0f2e56c316c01099f9c2c075cbd503283999213984a",
+  "blockNumber": 34734126,
+  "gasUsed": "1826970",
+  "deployedAt": "2026-12-15T22:04:00.629Z"
 }

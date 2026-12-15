@@ -24,7 +24,7 @@ const tag = (n) => '0x' + BigInt(n).toString(16);
 /** Re-reads a recorded before/after snapshot from chain at its stated block height. */
 async function requerySnapshot(c, snap, provider, sponsor, registry, sponsorAddr) {
   const blk = tag(snap.block);
-  const who = snap[c.slot].address;
+  const who = c.sender;
   const [bal, budget, locked] = await Promise.all([
     provider.getBalance(who, blk),
     sponsor.remainingBudgetWei(who, { blockTag: blk }),
@@ -98,6 +98,9 @@ async function main() {
       status: receipt.status === c.receipt.status && receipt.status === (approved ? 1 : 0),
       block: receipt.blockNumber === c.receipt.blockNumber,
       blockRange: c.before.block <= receipt.blockNumber && receipt.blockNumber <= c.after.block,
+      snapshotAddresses:
+        c.before[c.slot].address.toLowerCase() === c.sender.toLowerCase() &&
+        c.after[c.slot].address.toLowerCase() === c.sender.toLowerCase(),
       historicalSnapshotsMatch:
         rb.balanceWei === BigInt(c.before[c.slot].balanceWei).toString() &&
         rb.remainingBudgetWei === BigInt(c.before[c.slot].remainingBudgetWei).toString() &&
@@ -110,13 +113,19 @@ async function main() {
         receipt.to.toLowerCase() === REFERENCE_APP.toLowerCase(),
       decodedEnvelope:
         !!decoded &&
+        decoded.hash.toLowerCase() === String(c.txHash).toLowerCase() &&
+        decoded.hash.toLowerCase() === String(c.decodedTx.hash).toLowerCase() &&
         decoded.sender.toLowerCase() === c.sender.toLowerCase() &&
         decoded.payer.toLowerCase() === sponsorAddr &&
         decoded.payerData.toLowerCase() === c.voucherPayerData.toLowerCase() &&
         decoded.to.toLowerCase() === REFERENCE_APP.toLowerCase() &&
         decoded.chainId === CHAIN_ID &&
         decoded.value === 0n &&
-        decoded.data.toLowerCase() === c.decodedTx.data.toLowerCase(),
+        decoded.data.toLowerCase() === c.decodedTx.data.toLowerCase() &&
+        decoded.nonce.toString() === String(c.decodedTx.nonce) &&
+        decoded.gasLimit.toString() === String(c.decodedTx.gasLimit) &&
+        decoded.maxFeePerGas.toString() === String(c.decodedTx.maxFeePerGas) &&
+        decoded.upfrontMaxCostWei.toString() === String(c.decodedTx.upfrontMaxCostWei),
       voucherMatched: !!matchedVoucher && expectedVoucherNonce !== null,
       eventCount: sponsored.length === (approved ? 1 : 0),
       eventFields:

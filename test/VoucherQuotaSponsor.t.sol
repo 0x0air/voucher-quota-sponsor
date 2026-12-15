@@ -55,9 +55,7 @@ contract VoucherQuotaSponsorTest is Test {
         sponsor.grantBudget(CAROL, BUDGET);
     }
 
-    // ------------------------------------------------------------------
     // Helpers
-    // ------------------------------------------------------------------
 
     function _data(bytes4 selector) internal pure returns (bytes memory) {
         return abi.encodeWithSelector(selector, uint256(1));
@@ -137,9 +135,7 @@ contract VoucherQuotaSponsorTest is Test {
         return _ctx(sender, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, payerData);
     }
 
-    // ------------------------------------------------------------------
     // Direct mode (voucherRequired = false)
-    // ------------------------------------------------------------------
 
     function test_DirectMode_ApproveAndReserve() public {
         sponsor.setVoucherRequired(false);
@@ -212,6 +208,15 @@ contract VoucherQuotaSponsorTest is Test {
         assertFalse(sponsor.willPay(ctx));
     }
 
+    function test_Decline_ZeroMaxFee() public {
+        sponsor.setVoucherRequired(false);
+        ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, 0, "");
+
+        vm.prank(ALICE);
+        assertFalse(sponsor.willPay(ctx));
+        assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
+    }
+
     function test_Decline_InsufficientBudget() public {
         sponsor.setVoucherRequired(false);
         address dave = address(0xDA7E);
@@ -256,9 +261,7 @@ contract VoucherQuotaSponsorTest is Test {
         assertFalse(sponsor.willPay(ctx));
     }
 
-    // ------------------------------------------------------------------
     // Voucher mode
-    // ------------------------------------------------------------------
 
     function test_Voucher_Approve() public {
         ISponsor.PaymentContext memory ctx = _validCtx(ALICE, 7);
@@ -389,9 +392,7 @@ contract VoucherQuotaSponsorTest is Test {
         }
     }
 
-    // ------------------------------------------------------------------
     // Fuzz
-    // ------------------------------------------------------------------
 
     function testFuzz_MalformedPayerDataNeverReverts(bytes calldata payerData) public {
         ISponsor.PaymentContext memory ctx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, payerData);
@@ -409,9 +410,7 @@ contract VoucherQuotaSponsorTest is Test {
         assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
     }
 
-    // ------------------------------------------------------------------
-    // Parallel-execution safety: writes are sender-scoped and disjoint
-    // ------------------------------------------------------------------
+    // Parallel execution: writes are sender-scoped and disjoint
 
     function test_ParallelWriteSetsAreDisjoint() public {
         ISponsor.PaymentContext memory ctxA = _validCtx(ALICE, 11);
@@ -430,8 +429,8 @@ contract VoucherQuotaSponsorTest is Test {
         assertGt(writesA.length, 0, "no writes recorded");
         assertEq(writesA.length, 2, "expected exactly budget + voucher nonce slots");
         assertEq(writesB.length, 2, "expected exactly budget + voucher nonce slots");
-        // Storage layout: remainingBudgetWei = slot 5, voucherUsed = slot 7.
-        // Prove the writes are exactly the per-sender mapping slots and nothing shared.
+        // Storage layout: remainingBudgetWei = slot 5, voucherUsed = slot 7. Check that the
+        // writes are exactly those two per-sender slots and nothing shared.
         bytes32 aBudget = keccak256(abi.encode(ALICE, uint256(5)));
         bytes32 aVoucher = keccak256(abi.encode(uint256(11), keccak256(abi.encode(ALICE, uint256(7)))));
         bytes32 bBudget = keccak256(abi.encode(BOB, uint256(5)));
@@ -451,9 +450,7 @@ contract VoucherQuotaSponsorTest is Test {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Admin / registry helpers
-    // ------------------------------------------------------------------
+    // Admin and registry helpers
 
     function test_Admin_OnlyOwner() public {
         vm.prank(ALICE);
@@ -486,9 +483,7 @@ contract VoucherQuotaSponsorTest is Test {
         assertEq(registry.lockedBalanceOf(address(sponsor)), 2 ether);
     }
 
-    // ------------------------------------------------------------------
-    // Additional boundary / admin tests
-    // ------------------------------------------------------------------
+    // Boundary and admin edge cases
 
     function test_Decline_WrongChainId() public {
         sponsor.setVoucherRequired(false);
@@ -568,6 +563,7 @@ contract VoucherQuotaSponsorTest is Test {
     function test_Registry_ExitFlow() public {
         sponsor.fundAndLock{value: 1 ether}();
         sponsor.requestVaultExit();
+        assertTrue(sponsor.paused());
         (uint256 amount,) = registry.withdrawalOf(address(sponsor));
         assertEq(amount, 1 ether);
 
@@ -578,9 +574,7 @@ contract VoucherQuotaSponsorTest is Test {
         assertEq(registry.lockedBalanceOf(address(sponsor)), 0);
     }
 
-    // ------------------------------------------------------------------
-    // Exact-calldata vouchers, ownership, operator matrix, extra edges
-    // ------------------------------------------------------------------
+    // Exact-calldata vouchers, ownership and operator matrix
 
     function test_Voucher_WrongCalldataDeclined() public {
         bytes memory data1 = _data(SELECTOR); // selector + uint256(1)
@@ -704,13 +698,11 @@ contract VoucherQuotaSponsorTest is Test {
         // Authorizer is an independent role: ownership transfer does not move it.
         assertEq(sponsor.authorizer(), authorizer);
 
-        // New owner rotates the authorizer; the old authorizer's voucher then fails.
         vm.prank(newOwner);
         sponsor.setAuthorizer(newOwner);
         vm.prank(ALICE);
         assertFalse(sponsor.willPay(oldCtx));
 
-        // A voucher signed by the new authorizer works.
         bytes memory newVoucher = _voucher(ALICE, TARGET, SELECTOR, MAX_GAS, MAX_FEE, 7, newPk);
         ISponsor.PaymentContext memory newCtx = _ctx(ALICE, TARGET, _data(SELECTOR), 0, 100_000, MAX_FEE, newVoucher);
         vm.prank(ALICE);

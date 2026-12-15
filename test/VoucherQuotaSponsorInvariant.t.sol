@@ -6,8 +6,8 @@ import {VoucherQuotaSponsor} from "../src/VoucherQuotaSponsor.sol";
 import {ISponsor} from "../src/interfaces/ISponsor.sol";
 import {MockSponsorRegistry} from "./mocks/MockSponsorRegistry.sol";
 
-/// @notice Stateful handler: drives willPay and the admin state transitions (topUp, revoke,
-/// setLimits, pause) with random inputs while tracking a ghost budget per sender.
+/// @notice Stateful handler for willPay and the admin transitions (topUp, revoke, setLimits,
+/// pause), with a ghost budget per sender.
 contract InvariantHandler is Test {
     VoucherQuotaSponsor public immutable sponsor;
     address public immutable target;
@@ -115,10 +115,10 @@ contract InvariantHandler is Test {
         }
     }
 
-    /// @notice Operator adds budget once per batch id (idempotent, like the contract).
+    /// @notice Operator adds budget once per batch id, idempotent like the contract.
     function adminTopUp(uint256 batchSeed, uint256 senderSeed, uint256 amountSeed) external {
         address sender = senders[senderSeed % senders.length];
-        uint256 add = bound(amountSeed, 0, 0.01 ether);
+        uint256 add = bound(amountSeed, 1, 0.01 ether);
         bytes32 batchId = keccak256(abi.encode(batchSeed));
         vm.prank(owner);
         sponsor.topUp(batchId, sender, add);
@@ -129,7 +129,7 @@ contract InvariantHandler is Test {
         topUps++;
     }
 
-    /// @notice Operator revokes a sender's remaining budget (remaining -> 0).
+    /// @notice Operator revokes a sender's remaining budget.
     function adminRevoke(uint256 senderSeed) external {
         address sender = senders[senderSeed % senders.length];
         vm.prank(owner);
@@ -147,7 +147,7 @@ contract InvariantHandler is Test {
         sponsor.setLimits(maxGas, maxFee);
     }
 
-    /// @notice Owner toggles pause (only affects whether willPay approves; no budget movement).
+    /// @notice Owner toggles pause. This only affects whether willPay approves, not budgets.
     function adminPause(uint256 seed) external {
         bool paused = seed % 2 == 0;
         vm.prank(owner);
@@ -180,8 +180,8 @@ contract VoucherQuotaSponsorInvariantTest is Test {
         targetContract(address(handler));
     }
 
-    /// @notice remaining + ghost-reserved always equals the ghost budget, across willPay,
-    /// topUp (including idempotent replays), revoke, limit changes and pause toggles.
+    /// @notice remaining plus reserved always equals the ghost budget, across willPay, topUp
+    /// (including idempotent replays), revoke, limit changes and pause toggles.
     function invariant_BudgetAccountingMatchesGhost() public view {
         for (uint256 i = 0; i < handler.senderCount(); i++) {
             address s = handler.senders(i);

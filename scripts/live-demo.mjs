@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Live demonstration against the deployed VoucherQuotaSponsor on Pharos Atlantic:
-//   1. Account A + valid EIP-712 voucher (nonce 1) -> approved, sponsor pays gas, quota reserved
-//   2. Account C + A's UNUSED voucher (nonce 2)    -> declined (sender mismatch), C has budget and pays gas
-//   3. Account A + replayed voucher (nonce 1)      -> declined (nonce used), A pays gas
-//   4. Account B + valid EIP-712 voucher (nonce 1) -> approved control on this sponsor
+// Live demo against the deployed VoucherQuotaSponsor on Pharos Atlantic. Four 0x53 transactions:
+//   A + valid voucher (nonce 1): approved, sponsor pays gas, quota reserved
+//   C + A's unused voucher (nonce 2): declined on sender mismatch, C pays gas
+//   A + replayed voucher (nonce 1): declined on used nonce, A pays gas
+//   B + valid voucher (nonce 1): approved control on this sponsor
 import { ethers } from 'ethers';
 import { signSponsoredTransaction, decodeSponsoredTransaction } from './lib/sponsored_tx.js';
 import { signVoucher } from './lib/voucher.mjs';

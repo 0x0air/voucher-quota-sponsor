@@ -13,8 +13,8 @@ contract RejectingReceiver {
     }
 }
 
-/// @notice Defensive-guard tests: zero-address / zero-value constructor and setter checks, the
-/// reservation-overflow guard, zero-signer vouchers, and failed sweeps.
+/// @notice Guard-path tests: zero-address and zero-value checks in the constructor and setters,
+/// the reservation overflow guard, a zero-signer voucher, and a failed sweep.
 contract GuardsTest is Test {
     VoucherQuotaSponsor internal sponsor;
     MockSponsorRegistry internal registry;
@@ -113,6 +113,11 @@ contract GuardsTest is Test {
         sponsor.revokeBudget(address(0));
     }
 
+    function test_TopUp_ZeroReverts() public {
+        vm.expectRevert(VoucherQuotaSponsor.InvalidConfig.selector);
+        sponsor.topUp(keccak256("zero"), ALICE, 0);
+    }
+
     function test_Sweep_RevertsOnZeroAndRejectingReceiver() public {
         vm.expectRevert(VoucherQuotaSponsor.ZeroAddress.selector);
         sponsor.sweep(payable(address(0)));
@@ -124,8 +129,8 @@ contract GuardsTest is Test {
         assertEq(address(sponsor).balance, 1 ether);
     }
 
-    /// @notice An extreme owner-configured fee cap makes the reservation overflow; willPay must
-    /// return false cleanly instead of reverting.
+    /// @notice An extreme owner fee cap makes the reservation overflow. willPay returns false
+    /// instead of reverting.
     function test_WillPay_OverflowGuardReturnsFalse() public {
         sponsor.setVoucherRequired(false);
         sponsor.setLimits(MAX_GAS, type(uint256).max);
@@ -136,7 +141,6 @@ contract GuardsTest is Test {
         assertEq(sponsor.remainingBudgetWei(ALICE), BUDGET);
     }
 
-    /// @notice A 213-byte voucher whose signature recovers address(0) is declined cleanly.
     function test_Voucher_ZeroSignerDeclined() public {
         bytes32 callDataHash = keccak256(_data());
         bytes memory payerData = abi.encodePacked(
