@@ -245,6 +245,7 @@ scripts/issue-voucher.mjs          # offline EIP-712 voucher issuer
 scripts/lib/sponsored_tx.js        # 0x53 RLP encoder (vendored from official starter kit, Apache-2.0)
 scripts/lib/voucher.mjs            # shared EIP-712 voucher helpers (sign / pack / decode 213-byte payerData)
 evidence/live-sponsor-evidence.json
+evidence/judge-vouchers.json        # fresh test vouchers for A/B/C (run(1), nonces A4/B2/C1)
 evidence/decision-matrix.json      # 14 recorded eth_call decisions against the deployed bytecode (no tx)
 evidence/decision-matrix-extra.json # 9 extra zero-key boundary cases at the same block (no tx)
 evidence/official-challenge/       # ChallengeSponsor boundary evidence (challenge 01/02 + B control)
@@ -329,6 +330,13 @@ Configuration transactions: deploy `0xb424dbf7…` (block `34734126`), allowlist
 (block `34734169`), grant A `0xce715cdb…` (block `34734179`), grant B `0x728786e6…`
 (block `34734189`), grant C `0x1004e847…` (block `34734199`). Full records:
 `deployments/atlantic.json`, `deployments/atlantic-config.json`.
+
+For live testing with the A/B/C accounts, `evidence/judge-vouchers.json` contains one fresh
+sender-bound voucher per account for `run(1)`: A nonce 4, B nonce 2 and C nonce 1 (maxGasLimit
+`150000`, maxFeePerGas `10 gwei`). All three return `true` from a read-only `willPay` `eth_call`.
+Remaining budgets are A `0.004`, B `0.004` and C `0.005 PHRS`; at 100k gas and 10 gwei each
+approval reserves `0.001 PHRS`, so the accounts can still approve 4, 4 and 5 calls. Vouchers are
+single-use, and signing more requires the authorizer key.
 
 ### Official ChallengeSponsor boundary evidence
 

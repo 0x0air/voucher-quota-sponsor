@@ -100,7 +100,16 @@ that the on-chain runtime code (7,696 bytes; initcode 8,673 bytes) equals the lo
 output except for the 224 bytes of immutable values (7 ranges), and checks the on-chain
 `registry()` and `DOMAIN_SEPARATOR()` values.
 
-### 2c. Reusability
+### 2c. Test vouchers for reviewers
+
+`evidence/judge-vouchers.json` holds one unused sender-bound voucher per account for `run(1)`:
+A nonce 4, B nonce 2 and C nonce 1 (maxGasLimit `150000`, maxFeePerGas `10 gwei`). All three
+return `true` from a read-only `willPay` `eth_call`. Remaining budgets after the live evidence are
+A `0.004`, B `0.004` and C `0.005 PHRS`, which allows 4, 4 and 5 approvals at 100k gas and 10 gwei
+(`0.001 PHRS` reserved per call). A also has unused published vouchers for nonce 2 (`run(1)`) and
+nonce 3 (`run(0)`) in the decision-matrix evidence. New vouchers require the authorizer key.
+
+### 2d. Reusability
 
 `test/Reusability.t.sol` (4 tests) deploys a second, fully independent sponsor with a different
 registry mock, owner, authorizer, caps (`50k gas / 3 gwei`), target and selector, and drives
