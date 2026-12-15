@@ -6,6 +6,7 @@
 // Uses PRIVATE_KEY_DEPLOYER as the authorizer unless --key-env <NAME> is given.
 import { ethers } from 'ethers';
 import { CHAIN_ID, loadEnv, readDeployment, requireKey } from './lib/common.mjs';
+import { signVoucher } from './lib/voucher.mjs';
 
 function arg(name, fallback) {
   const i = process.argv.indexOf('--' + name);
@@ -31,35 +32,26 @@ async function main() {
   const maxFeePerGas = ethers.parseUnits(arg('max-fee-gwei', '10'), 'gwei');
   const nonce = BigInt(arg('nonce', '1'));
   const signer = new ethers.Wallet(requireKey(env, arg('key-env', 'PRIVATE_KEY_DEPLOYER')));
-  const callDataHash = ethers.keccak256(data);
 
-  const domain = { name: 'VoucherQuotaSponsor', version: '1', chainId: Number(CHAIN_ID), verifyingContract: sponsor };
-  const types = {
-    Voucher: [
-      { name: 'sender', type: 'address' },
-      { name: 'target', type: 'address' },
-      { name: 'selector', type: 'bytes4' },
-      { name: 'maxGasLimit', type: 'uint64' },
-      { name: 'maxFeePerGas', type: 'uint256' },
-      { name: 'nonce', type: 'uint256' },
-      { name: 'callDataHash', type: 'bytes32' },
-    ],
-  };
-  const value = { sender, target, selector, maxGasLimit, maxFeePerGas, nonce, callDataHash };
-  const digest = ethers.TypedDataEncoder.hash(domain, types, value);
-  const signature = await signer.signTypedData(domain, types, value);
-  const sig = ethers.Signature.from(signature);
-  const payerData = ethers.solidityPacked(
-    ['address', 'address', 'bytes4', 'uint64', 'uint256', 'uint256', 'bytes32', 'bytes32', 'bytes32', 'uint8'],
-    [sender, target, selector, maxGasLimit, maxFeePerGas, nonce, callDataHash, sig.r, sig.s, sig.v]
-  );
+  const signed = await signVoucher({
+    chainId: CHAIN_ID,
+    verifyingContract: sponsor,
+    signer,
+    sender,
+    target,
+    selector,
+    maxGasLimit,
+    maxFeePerGas,
+    nonce,
+    data,
+  });
 
   console.log(
     JSON.stringify(
       {
         sponsor,
         authorizer: signer.address,
-        domain,
+        domain: signed.domain,
         voucher: {
           sender,
           target,
@@ -67,13 +59,13 @@ async function main() {
           maxGasLimit: maxGasLimit.toString(),
           maxFeePerGasWei: maxFeePerGas.toString(),
           nonce: nonce.toString(),
-          callDataHash,
+          callDataHash: signed.value.callDataHash,
           data,
         },
-        digest,
-        signature,
-        payerData,
-        payerDataLength: ethers.dataLength(payerData),
+        digest: signed.digest,
+        signature: signed.signature,
+        payerData: signed.payerData,
+        payerDataLength: ethers.dataLength(signed.payerData),
       },
       null,
       2

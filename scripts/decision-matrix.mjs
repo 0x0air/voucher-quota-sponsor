@@ -15,6 +15,7 @@ import {
   RUN_SELECTOR,
   writeJson,
 } from './lib/common.mjs';
+import { signVoucher } from './lib/voucher.mjs';
 
 const MAX_FEE = 10_000_000_000n;
 const RUN = new ethers.Interface(['function run(uint256)']);
@@ -53,34 +54,20 @@ async function main() {
     throw new Error('PRIVATE_KEY_DEPLOYER is not the on-chain authorizer: ' + authorizerOnChain);
   }
 
-  const domain = { name: 'VoucherQuotaSponsor', version: '1', chainId: Number(CHAIN_ID), verifyingContract: sponsor };
-  const types = {
-    Voucher: [
-      { name: 'sender', type: 'address' },
-      { name: 'target', type: 'address' },
-      { name: 'selector', type: 'bytes4' },
-      { name: 'maxGasLimit', type: 'uint64' },
-      { name: 'maxFeePerGas', type: 'uint256' },
-      { name: 'nonce', type: 'uint256' },
-      { name: 'callDataHash', type: 'bytes32' },
-    ],
-  };
   async function voucherFor(sender, nonce, callData, maxGas = 150_000n, maxFee = MAX_FEE) {
-    const callDataHash = ethers.keccak256(callData);
-    const value = {
+    const signed = await signVoucher({
+      chainId: CHAIN_ID,
+      verifyingContract: sponsor,
+      signer: deployer,
       sender,
       target: REFERENCE_APP,
       selector: RUN_SELECTOR,
       maxGasLimit: maxGas,
       maxFeePerGas: maxFee,
       nonce,
-      callDataHash,
-    };
-    const sig = ethers.Signature.from(await deployer.signTypedData(domain, types, value));
-    return ethers.solidityPacked(
-      ['address', 'address', 'bytes4', 'uint64', 'uint256', 'uint256', 'bytes32', 'bytes32', 'bytes32', 'uint8'],
-      [sender, REFERENCE_APP, RUN_SELECTOR, maxGas, maxFee, nonce, callDataHash, sig.r, sig.s, sig.v]
-    );
+      data: callData,
+    });
+    return signed.payerData;
   }
 
   const run1 = RUN.encodeFunctionData('run', [1n]);

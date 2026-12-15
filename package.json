@@ -7,6 +7,7 @@
   "scripts": {
     "build": "forge build",
     "test": "forge test -vv",
+    "test:js": "node --test test/js/voucher.test.mjs",
     "deploy": "node scripts/deploy.mjs",
     "configure": "node scripts/configure.mjs",
     "demo": "node scripts/live-demo.mjs",
@@ -14,7 +15,7 @@
     "replay-decision-matrix": "node scripts/replay-decision-matrix.mjs",
     "verify-evidence": "node scripts/verify-evidence.mjs",
     "verify-bytecode": "node scripts/verify-bytecode.mjs",
-    "verify:all": "forge test && node scripts/verify-evidence.mjs && node scripts/replay-decision-matrix.mjs && node scripts/verify-bytecode.mjs",
+    "verify:all": "node --test test/js/voucher.test.mjs && forge test && node scripts/verify-evidence.mjs && node scripts/replay-decision-matrix.mjs && node scripts/verify-bytecode.mjs",
     "voucher": "node scripts/issue-voucher.mjs"
   },
   "dependencies": {

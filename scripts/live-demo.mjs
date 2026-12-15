@@ -6,6 +6,7 @@
 //   4. Account B + valid EIP-712 voucher (nonce 1) -> approved control on this sponsor
 import { ethers } from 'ethers';
 import { signSponsoredTransaction, decodeSponsoredTransaction } from './lib/sponsored_tx.js';
+import { signVoucher } from './lib/voucher.mjs';
 import {
   artifact,
   assertChain,
@@ -65,49 +66,27 @@ async function main() {
   if (runData.slice(0, 10).toLowerCase() !== RUN_SELECTOR.toLowerCase()) throw new Error('selector mismatch');
   const callDataHash = ethers.keccak256(runData);
 
-  const domain = {
-    name: 'VoucherQuotaSponsor',
-    version: '1',
-    chainId: Number(CHAIN_ID),
-    verifyingContract: sponsorAddress,
-  };
-  const types = {
-    Voucher: [
-      { name: 'sender', type: 'address' },
-      { name: 'target', type: 'address' },
-      { name: 'selector', type: 'bytes4' },
-      { name: 'maxGasLimit', type: 'uint64' },
-      { name: 'maxFeePerGas', type: 'uint256' },
-      { name: 'nonce', type: 'uint256' },
-      { name: 'callDataHash', type: 'bytes32' },
-    ],
-  };
-
   async function makeVoucher(sender, nonce) {
-    const value = {
+    const signed = await signVoucher({
+      chainId: CHAIN_ID,
+      verifyingContract: sponsorAddress,
+      signer: deployer,
       sender,
       target: REFERENCE_APP,
       selector: RUN_SELECTOR,
       maxGasLimit: VOUCHER_MAX_GAS,
       maxFeePerGas: MAX_FEE,
       nonce,
-      callDataHash,
-    };
-    const signature = await deployer.signTypedData(domain, types, value);
-    const sig = ethers.Signature.from(signature);
-    const payerData = ethers.solidityPacked(
-      ['address', 'address', 'bytes4', 'uint64', 'uint256', 'uint256', 'bytes32', 'bytes32', 'bytes32', 'uint8'],
-      [sender, REFERENCE_APP, RUN_SELECTOR, VOUCHER_MAX_GAS, MAX_FEE, nonce, callDataHash, sig.r, sig.s, sig.v]
-    );
-    if (ethers.dataLength(payerData) !== 213) throw new Error('unexpected payerData length ' + ethers.dataLength(payerData));
+      data: runData,
+    });
     return {
       sender,
       nonce: nonce.toString(),
       maxGasLimit: VOUCHER_MAX_GAS.toString(),
       maxFeePerGasWei: MAX_FEE.toString(),
-      callDataHash,
-      signature,
-      payerData,
+      callDataHash: signed.value.callDataHash,
+      signature: signed.signature,
+      payerData: signed.payerData,
     };
   }
 

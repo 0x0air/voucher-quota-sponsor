@@ -163,7 +163,8 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
 
 ## Test map
 
-`forge test -vv` — 56 tests (50 unit/fuzz + 4 reusability + a stateful invariant suite):
+`forge test -vv` — 66 tests (50 unit/fuzz + 4 reusability + 10 guards + a stateful invariant suite),
+plus 3 offline JS tests (`npm run test:js`):
 
 - **Direct mode:** `test_DirectMode_ApproveAndReserve`, `test_DirectMode_IgnoresMalformedPayerData`
 - **Declines:** `test_Decline_SenderMismatch`, `_WrongTarget`, `_SelectorNotAllowed`, `_NonZeroValue`,
@@ -180,6 +181,12 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   registry, owner, authorizer, caps `50k gas / 3 gwei`, target and selector):
   `test_DomainSeparatorsDifferAcrossDeployments`, `test_SecondDeployment_DifferentConfigAndAuthorizer`,
   `test_VoucherCannotBeReplayedOnAnotherDeployment`, `test_VoucherForOneDeploymentRejectedOnTheOther`
+- **Guards (`test/Guards.t.sol`):** `test_Constructor_RevertsOnZeroAddresses`,
+  `test_Constructor_RevertsOnZeroLimits`, `test_SetTargetSelector_RevertsOnZeroInputs`,
+  `test_SetLimits_RevertsOnZero`, `test_SetAuthorizerAndOperator_RevertOnZero`,
+  `test_BudgetFunctions_RevertOnZeroAddress`, `test_Sweep_RevertsOnZeroAndRejectingReceiver`,
+  `test_WillPay_OverflowGuardReturnsFalse`, `test_Voucher_ZeroSignerDeclined`,
+  `test_RequestVaultExit_WithNothingLockedReverts`
 - **Stateful invariants (`test/VoucherQuotaSponsorInvariant.t.sol`, 256 runs × depth 100 = 25,600
   randomized calls, 0 reverts):** the handler drives `willPay` plus admin `topUp` (idempotent batch
   ids), `revokeBudget`, `setLimits` and `pause`; `invariant_BudgetAccountingMatchesGhost` asserts for
@@ -194,6 +201,19 @@ required, shard it: `buckets[uint256(uint160(sender)) % N] += 1` (N buckets, sum
   `test_TopUp_IsIdempotentPerBatch`, `test_TransferOwnership_MovesOperatorAndRevokesOldOwner`,
   `test_TransferOwnership_AuthorizerMustBeRotated`, `test_TransferOwnership_ZeroReverts`,
   `test_Registry_FundAndLockAndCap`, `test_Registry_ExitFlow`, `test_Sweep_OnlyOwner`
+- **JS tests (`test/js/voucher.test.mjs`, `npm run test:js`):** 213-byte `payerData` round-trip,
+  EIP-712 signer recovery, `callDataHash` / domain binding, malformed-input rejection
+
+Coverage over `VoucherQuotaSponsor.t.sol` + `Guards.t.sol` + `Reusability.t.sol`:
+`VoucherQuotaSponsor.sol` **100.00% lines (161/161), 100.00% statements (206/206), 100.00% branches
+(46/46), 100.00% functions (22/22)**.
+
+## Static analysis
+
+`forge lint` reports a single `arbitrary-send-eth` warning on the owner-only `sweep()` helper
+(`_sweep` sends the contract's own balance to an owner-chosen address). This is intentional and
+guarded by `onlyOwner`; the deployed source is frozen to match the on-chain bytecode, so the
+warning is documented rather than suppressed. `forge build` produces no compiler warnings.
 
 ## Measured gas
 

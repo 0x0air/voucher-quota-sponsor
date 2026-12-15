@@ -137,8 +137,10 @@ of identity isolation.
 ## 4. Reproducibility
 
 ```bash
-# 1. Contract tests (56 tests: 50 unit/fuzz + 4 reusability + stateful invariants over 25,600 randomized calls)
+# 1. Tests (66 Foundry tests: 50 unit/fuzz + 4 reusability + 10 guards + stateful invariants over
+#    25,600 randomized calls; plus 3 offline JS tests for the shared voucher helper)
 npm install
+npm run test:js
 forge test -vv
 
 # 2. Re-verify the recorded live transactions from chain (read-only; needs only PHAROS_RPC_URL, no keys).

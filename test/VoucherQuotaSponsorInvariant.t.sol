@@ -57,6 +57,7 @@ contract InvariantHandler is Test {
 
     function _buildContext(address sender, uint64 gasLimit, uint256 maxFee, uint256 nonce, bytes memory data)
         internal
+        view
         returns (ISponsor.PaymentContext memory ctx)
     {
         bytes32 callDataHash = keccak256(data);

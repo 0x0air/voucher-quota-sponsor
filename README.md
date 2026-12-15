@@ -17,7 +17,7 @@ different senders never touch a shared storage slot and stay parallel.
 
 ## Reviewer 3-minute path
 
-1. **One command, zero keys** (only `PHAROS_RPC_URL`): `npm run verify:all` — 56 Foundry tests,
+1. **One command, zero keys** (only `PHAROS_RPC_URL`): `npm run verify:all` — 3 offline JS tests + 66 Foundry tests,
    `verify-evidence.mjs` (re-reads every receipt and before/after snapshot at its stated block
    height), `replay-decision-matrix.mjs` (14 recorded + 9 extra `eth_call` cases at block `34656140`),
    and `verify-bytecode.mjs` (on-chain runtime code == local build modulo 7 immutable words).
@@ -69,9 +69,11 @@ different senders never touch a shared storage slot and stay parallel.
   sponsor (different registry, owner, authorizer, caps `50k gas / 3 gwei`, target and selector) and
   drives approve / replay-decline / cross-sender-decline / cap-change end to end; a voucher signed
   for one deployment is rejected on another with identical config (EIP-712 domain binding).
-- **56 Foundry tests**: 50 unit/fuzz tests, 4 reusability tests, and a stateful invariant suite
-  (3 invariants over 25,600 randomized calls across `willPay` + admin `topUp` / `revokeBudget` /
-  `setLimits` / `pause`, 0 reverts: budget accounting, nonce marking, never-reverts).
+- **66 Foundry tests + 3 JS tests**: 50 unit/fuzz tests, 4 reusability tests, 10 guard tests
+  (zero-address/zero-value reverts, overflow guard, zero-signer voucher, rejecting sweep), and a
+  stateful invariant suite (3 invariants over 25,600 randomized calls across `willPay` + admin
+  `topUp` / `revokeBudget` / `setLimits` / `pause`, 0 reverts); **100% line / statement / branch /
+  function coverage** on `VoucherQuotaSponsor.sol`; 3 offline JS tests for the shared voucher helper.
 
 ### Compared with the Track 1 starter template
 
@@ -85,7 +87,7 @@ different senders never touch a shared storage slot and stay parallel.
 | Malformed `payerData` | — | fuzz-tested: always returns `false`, never reverts |
 | Admin hygiene | basic | operator matrix, ownership transfer moves a default operator, zero grants rejected, pause/unpause split, vault exit helpers |
 | Reusability proof | — | second independent deployment (different registry/owner/authorizer/caps/target/selector) + cross-deployment voucher rejection |
-| Tests | — | 56 Foundry tests (incl. reusability + stateful invariants) |
+| Tests | — | 66 Foundry tests + 3 JS tests (incl. reusability, guards, stateful invariants, 100% contract coverage) |
 | Live evidence | — | 300 PHRS locked; 4 real `0x53` txs (A valid, C with A's unused voucher while C has budget, A replay, B control) + 14-case `eth_call` matrix + official ChallengeSponsor evidence |
 
 ---
@@ -226,6 +228,8 @@ src/interfaces/ISponsor.sol        # official 8-field PaymentContext + registry 
 test/VoucherQuotaSponsor.t.sol     # 50 unit/fuzz tests
 test/VoucherQuotaSponsorInvariant.t.sol # stateful invariant suite (3 invariants, 25,600 calls)
 test/Reusability.t.sol             # 4 tests: second independent deployment + cross-deployment isolation
+test/Guards.t.sol                  # 10 tests: zero-address/zero-value reverts, overflow, zero-signer, sweep
+test/js/voucher.test.mjs           # 3 offline JS tests for the shared voucher helper
 test/mocks/MockSponsorRegistry.sol
 scripts/deploy.mjs                 # deploy to Atlantic
 scripts/configure.mjs              # allowlist + gas cap + lock 300 PHRS + grant A/B/C budgets
@@ -236,6 +240,7 @@ scripts/verify-bytecode.mjs        # zero-key: on-chain runtime code == local bu
 scripts/verify-evidence.mjs        # read-only re-verification of the recorded txs (no keys needed)
 scripts/issue-voucher.mjs          # offline EIP-712 voucher issuer
 scripts/lib/sponsored_tx.js        # 0x53 RLP encoder (vendored from official starter kit, Apache-2.0)
+scripts/lib/voucher.mjs            # shared EIP-712 voucher helpers (sign / pack / decode 213-byte payerData)
 evidence/live-sponsor-evidence.json
 evidence/decision-matrix.json      # 14 recorded eth_call decisions against the deployed bytecode (no tx)
 evidence/decision-matrix-extra.json # 9 extra zero-key boundary cases at the same block (no tx)
@@ -259,11 +264,12 @@ an Atlantic key set.
 cp .env.example ../.env.voucher-quota-sponsor   # fill PRIVATE_KEY_DEPLOYER / _A / _B / _C
 # (PHAROS_ENV_FILE=<path>, ./.env and ../.env.voucher-quota-sponsor are all supported; .env is gitignored)
 npm install
-forge test -vv              # 56 tests (50 unit/fuzz + 4 reusability + invariant suite)
+npm run test:js             # 3 offline tests for scripts/lib/voucher.mjs (no network)
+forge test -vv              # 66 tests (50 unit/fuzz + 4 reusability + 10 guards + invariant suite)
 npm run deploy              # writes deployments/atlantic.json
 npm run configure           # allowlist, cap, lock 300 PHRS, grant A/B/C 0.005 PHRS each
 npm run demo                # live 0x53: A valid / C spoof / A replay / B control
-npm run verify:all          # forge test + verify-evidence + replay-decision-matrix + verify-bytecode (zero-key)
+npm run verify:all          # JS tests + forge test + verify-evidence + replay + bytecode (zero-key)
 node scripts/verify-evidence.mjs        # read-only; needs only PHAROS_RPC_URL
 node scripts/replay-decision-matrix.mjs # read-only; needs only PHAROS_RPC_URL, 14 recorded + 9 extra cases
 node scripts/decision-matrix.mjs        # optional regenerate: needs authorizer key, signs two test vouchers (no tx)
@@ -274,7 +280,8 @@ Reproduction notes:
 - `.env` placement: `loadEnv()` reads `PHAROS_ENV_FILE`, then `./.env`, then `../.env.voucher-quota-sponsor`.
   The repository directory itself contains no `.env`; when submitting, export with `git archive`
   rather than zipping the parent directory (which also contains the starter kit's own `.env`).
-- **Zero-key path for reviewers:** `npm run verify:all` runs the Foundry suite, re-reads every live
+- **Zero-key path for reviewers:** `npm run verify:all` runs the offline JS tests and the Foundry
+  suite, re-reads every live
   transaction/snapshot from chain at its stated block height, replays all 14 recorded `eth_call`
   matrix cases plus 9 extra zero-key cases at block `34656140`, and checks the deployed bytecode —
   no private keys are needed, only `PHAROS_RPC_URL`.
@@ -399,6 +406,10 @@ The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas tot
 - **Protocol preconditions:** the node / `SponsorRegistry` enforce the payer's water level, gas-price
   cap and pending-withdrawal exclusion at admission. `willPay` does not re-read the registry, keeping
   its read/write set small and parallel.
+- **Static analysis:** `forge lint` reports one `arbitrary-send-eth` warning on the owner-only
+  `sweep()` helper (it sends the contract's own balance to an owner-chosen address). This is
+  intentional and guarded by `onlyOwner`; the deployed source is frozen to match the on-chain
+  bytecode, so the warning is documented rather than suppressed.
 - **No upgradeability / no delegatecall / no external calls in `willPay`**.
 - **Not audited.** Written for the Pharos Build Gasless developer challenge; review before mainnet use.
 - **Voucher expiry / revocation:** vouchers have no timestamp (deterministic `willPay` must not read
@@ -411,17 +422,26 @@ The live approved `run(1)` transactions used `71397` (A) and `71401` (B) gas tot
 
 ## Tests
 
-`forge test -vv` → **56 passed, 0 failed**:
+`forge test -vv` → **66 passed, 0 failed** (plus `npm run test:js` → **3 passed**):
 
 - 50 unit/fuzz tests (256 fuzz runs each), including the `vm.record()` parallel-write-set proof
   asserting the exact per-sender slots (`remainingBudgetWei` slot 5, `voucherUsed` slot 7);
 - 4 reusability tests (`test/Reusability.t.sol`): a second independent deployment with different
   registry, owner, authorizer, caps, target and selector; replay / cross-sender / cap-change /
   wrong-authorizer paths; a voucher cannot be replayed on another deployment (EIP-712 domain);
+- 10 guard tests (`test/Guards.t.sol`): zero-address / zero-value constructor and setter reverts,
+  the reservation-overflow guard (returns `false`, no revert), a zero-signer voucher, a rejecting
+  sweep receiver, and an empty-vault exit;
 - a stateful invariant suite (`test/VoucherQuotaSponsorInvariant.t.sol`, 256 runs × depth 100 =
   25,600 randomized calls, 0 reverts): handler drives `willPay` plus admin `topUp`, `revokeBudget`,
   `setLimits` and `pause`, with 3 invariants — budget accounting `remaining + reserved == ghost
   budget`, used nonces marked on-chain, and `willPay` never reverts — plus a deterministic liveness
-  test that both approve and decline branches are reached.
+  test that both approve and decline branches are reached;
+- 3 offline JS tests (`test/js/voucher.test.mjs`) for the shared EIP-712 voucher helper:
+  213-byte packing round-trip, signer recovery, and `callDataHash` / domain binding.
+
+Coverage (`forge coverage --report summary --match-path "test/{VoucherQuotaSponsor.t.sol,Guards.t.sol,Reusability.t.sol}"`):
+`VoucherQuotaSponsor.sol` **100.00% lines (161/161), 100.00% statements (206/206), 100.00% branches
+(46/46), 100.00% functions (22/22)**.
 
 See `DESIGN.md` for the invariant-to-test mapping.
