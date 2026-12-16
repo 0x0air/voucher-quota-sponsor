@@ -29,8 +29,12 @@ included in this repository (the working copy keeps its `.env` outside the repos
 | `grantBudget(A, 0.005 PHRS)` | `0xce715cdb…fa47` | `34734179` | A budget = `0.005 PHRS` |
 | `grantBudget(B, 0.005 PHRS)` | `0x728786e6…f401` | `34734189` | B budget = `0.005 PHRS` |
 | `grantBudget(C, 0.005 PHRS)` | `0x1004e847…6d80` | `34734199` | C budget = `0.005 PHRS` (C has a budget on purpose; see below) |
+| `topUp(A, 9.996 PHRS)` | `0xcfe5971b…53ff` | `34740675` | A budget = `10 PHRS` |
+| `topUp(B, 9.996 PHRS)` | `0xa1b806ae…3230` | `34740687` | B budget = `10 PHRS` |
+| `topUp(C, 9.995 PHRS)` | `0x5950c8cd…1036` | `34740698` | C budget = `10 PHRS` |
 
-Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`.
+Records: `deployments/atlantic.json`, `deployments/atlantic-config.json`,
+`deployments/atlantic-topup.json`.
 
 ## 2. Live boundary evidence against our own sponsor
 
@@ -67,6 +71,8 @@ Boundary summary:
   `gasUsed × effectiveGasPrice`.
 - **Quota accounting:** `willPay` reserved exactly `gasLimit × maxFeePerGas = 0.001 PHRS`
   (A: `0.005` to `0.004`, B: `0.005` to `0.004`); declined calls did not change any budget.
+  The budget values in the table are the values at the time of each live transaction; after
+  evidence collection A/B/C were topped up to `10 PHRS` each (top-up transactions in section 1).
 - **`Sponsored` event** is emitted only on approval (`sender`, `target`, `selector`, `nonce`,
   `reservedWei`, `remainingWei`, `voucherNonce`, `voucherChecked`).
 
@@ -104,10 +110,11 @@ output except for the 224 bytes of immutable values (7 ranges), and checks the o
 
 `evidence/judge-vouchers.json` holds one unused sender-bound voucher per account for `run(1)`:
 A nonce 4, B nonce 2 and C nonce 1 (maxGasLimit `150000`, maxFeePerGas `10 gwei`). All three
-return `true` from a read-only `willPay` `eth_call`. Remaining budgets after the live evidence are
-A `0.004`, B `0.004` and C `0.005 PHRS`, which allows 4, 4 and 5 approvals at 100k gas and 10 gwei
-(`0.001 PHRS` reserved per call). A also has unused published vouchers for nonce 2 (`run(1)`) and
-nonce 3 (`run(0)`) in the decision-matrix evidence. New vouchers require the authorizer key.
+return `true` from a read-only `willPay` `eth_call`. Each account has `10 PHRS` budget after the
+top-ups in section 1, which allows about 10,000 approvals at 100k gas and 10 gwei (`0.001 PHRS`
+reserved per call), or about 6,600 at the 150k voucher gas cap. A also has unused published
+vouchers for nonce 2 (`run(1)`) and nonce 3 (`run(0)`) in the decision-matrix evidence. New
+vouchers require the authorizer key.
 
 ### 2d. Reusability
 
@@ -186,7 +193,7 @@ C-spoofed-voucher        : ok, status 0, block 34734268, vaultDelta = 0, senderD
 A-replayed-voucher       : ok, status 0, block 34734290, vaultDelta = 0, senderDelta = fee, quotaDelta = 0
 B-control-valid-voucher  : ok, status 1, block 34734303, vaultDelta = fee, senderDelta = 0, quotaDelta = 0.001
 stateChecks: code present, deploy tx found, selector allowed, vault locked > 299 PHRS,
-             voucherUsed A1/B1 true, A2/C2 false, budgets A=0.004 B=0.004 C=0.005
+             voucherUsed A1/B1 true, A2/C2 false, budgets A=10 B=10 C=10 PHRS
 allPassed: true
 
 node scripts/replay-decision-matrix.mjs  -> DECISION_MATRIX_REPLAYED (14 recorded + 9 extra, block 34734349)

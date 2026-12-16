@@ -22,7 +22,7 @@ different senders never touch a shared storage slot and stay parallel.
    its stated block height), `replay-decision-matrix.mjs` (14 recorded and 9 extra `eth_call` cases
    at block `34734349`), and `verify-bytecode.mjs` (on-chain runtime code equals the local build
    modulo 7 immutable words, plus on-chain `registry()` and `DOMAIN_SEPARATOR()` checks).
-2. Boundaries on our own sponsor (300 PHRS locked; A/B/C each 0.005 PHRS):
+2. Boundaries on our own sponsor (300 PHRS locked; A/B/C each topped up to 10 PHRS for testing):
    - Identity isolation (`0xaebde52a…115e`): C has its own budget and uses A's unused voucher (nonce 2). The call is declined, C pays, and the A/B quotas are untouched.
    - Replay protection (`0xbaf0d1b2…be55`): A reuses voucher nonce 1. The call is declined, A pays, and the quota is unchanged.
    - Approved control (`0xb6c66bf1…d64d`): B's valid voucher returns status `0x1`, B's balance delta is `0`, and the sponsor pays.
@@ -251,6 +251,7 @@ evidence/decision-matrix-extra.json # 9 extra zero-key boundary cases at the sam
 evidence/official-challenge/       # ChallengeSponsor boundary evidence (challenge 01/02 + B control)
 deployments/atlantic.json          # deploy record
 deployments/atlantic-config.json   # configuration txs and state
+deployments/atlantic-topup.json    # A/B/C top-up txs to 10 PHRS each
 SUBMISSION_PROOF.md                # evidence + fee attribution
 DESIGN.md                          # threat model, invariants, design notes
 ```
@@ -309,9 +310,10 @@ Reproduction notes:
 
 Deployed at `0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7`; policy configured with
 `maxGasLimitPerTx = 200000`, `maxFeePerGasCap = 10 gwei`, ReferenceApp `run(uint256)`
-(`0xa444f5e9`) allowlisted, `300 PHRS` locked in `SponsorRegistry`, and **A / B / C each granted
-`0.005 PHRS` budget**. Exact-calldata EIP-712 vouchers were issued for A (nonces 1 and 2) and B
-(nonce 1); four `0x53` transactions were sent:
+(`0xa444f5e9`) allowlisted, `300 PHRS` locked in `SponsorRegistry`, and A / B / C initially
+granted `0.005 PHRS` each (later topped up to `10 PHRS` each for reviewer testing; see below).
+Exact-calldata EIP-712 vouchers were issued for A (nonces 1 and 2) and B (nonce 1); four `0x53`
+transactions were sent:
 
 | Case | Tx | Block | Status | Who paid gas | Effect |
 |---|---|---|---|---|---|
@@ -331,12 +333,16 @@ Configuration transactions: deploy `0xb424dbf7…` (block `34734126`), allowlist
 (block `34734189`), grant C `0x1004e847…` (block `34734199`). Full records:
 `deployments/atlantic.json`, `deployments/atlantic-config.json`.
 
+After evidence collection, A / B / C were topped up to `10 PHRS` each for reviewer testing:
+top-up A `0xcfe5971b…` (block `34740675`), top-up B `0xa1b806ae…` (block `34740687`), top-up C
+`0x5950c8cd…` (block `34740698`). Records: `deployments/atlantic-topup.json`.
+
 For live testing with the A/B/C accounts, `evidence/judge-vouchers.json` contains one fresh
 sender-bound voucher per account for `run(1)`: A nonce 4, B nonce 2 and C nonce 1 (maxGasLimit
 `150000`, maxFeePerGas `10 gwei`). All three return `true` from a read-only `willPay` `eth_call`.
-Remaining budgets are A `0.004`, B `0.004` and C `0.005 PHRS`; at 100k gas and 10 gwei each
-approval reserves `0.001 PHRS`, so the accounts can still approve 4, 4 and 5 calls. Vouchers are
-single-use, and signing more requires the authorizer key.
+Each account now has `10 PHRS` budget; at 100k gas and 10 gwei each approval reserves `0.001 PHRS`,
+so each account can approve about 10,000 calls (about 6,600 at the 150k voucher gas cap). Vouchers
+are single-use, and signing more requires the authorizer key.
 
 ### Official ChallengeSponsor boundary evidence
 

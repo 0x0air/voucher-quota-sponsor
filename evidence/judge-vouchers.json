@@ -7,7 +7,7 @@
   "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
   "selector": "0xa444f5e9",
   "callData": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
-  "note": "Fresh sender-bound EIP-712 vouchers for testing the deployed sponsor with the A/B/C accounts. Each voucher approves one run(1) call with gasLimit <= 150000 and maxFeePerGas <= 10 gwei, until its nonce is used. No extra budget was added: remaining budgets are A 0.004, B 0.004, C 0.005 PHRS.",
+  "note": "Fresh sender-bound EIP-712 vouchers for testing the deployed sponsor with the A/B/C accounts. Each voucher approves one run(1) call with gasLimit <= 150000 and maxFeePerGas <= 10 gwei, until its nonce is used. Each account has 10 PHRS budget after the top-ups recorded in deployments/atlantic-topup.json.",
   "vouchers": {
     "A": {
       "sender": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",

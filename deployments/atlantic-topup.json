@@ -1,0 +1,45 @@
+{
+  "updatedAt": "2026-12-16T00:04:28.841Z",
+  "network": "Pharos Atlantic Testnet",
+  "chainId": 688689,
+  "sponsor": "0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7",
+  "operator": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+  "targetPerAccountPhrs": "10.0",
+  "transactions": [
+    {
+      "step": "topUp(A, 9.996 PHRS)",
+      "txHash": "0xcfe5971bb54738fb8484f6d5b5f6d32f904102c0f583fbcb39ad84e2f2d453ff",
+      "blockNumber": 34740675,
+      "gasUsed": "56812"
+    },
+    {
+      "step": "topUp(B, 9.996 PHRS)",
+      "txHash": "0xa1b806ae0efe03af577d81b5c22c9bfe6b478fd67e0e44cc75d2176d3c653230",
+      "blockNumber": 34740687,
+      "gasUsed": "56812"
+    },
+    {
+      "step": "topUp(C, 9.995 PHRS)",
+      "txHash": "0x5950c8cdc46c967f67e2bcbd778e7651e5f1a39594f70bbbf151a3f560051036",
+      "blockNumber": 34740698,
+      "gasUsed": "56824"
+    }
+  ],
+  "state": {
+    "A": {
+      "address": "0x38B0bEcF230C9Aa9Cbef309d8C79e07d4bB6aA7c",
+      "remainingWei": "10000000000000000000",
+      "remainingPhrs": "10.0"
+    },
+    "B": {
+      "address": "0xF61e5eE1b7D09ad704708CfadBEf150711C3d756",
+      "remainingWei": "10000000000000000000",
+      "remainingPhrs": "10.0"
+    },
+    "C": {
+      "address": "0x94C89265D7f3dc92205c23C523104d303f5D2832",
+      "remainingWei": "10000000000000000000",
+      "remainingPhrs": "10.0"
+    }
+  }
+}

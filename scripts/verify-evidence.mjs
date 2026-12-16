@@ -175,9 +175,9 @@ async function main() {
     voucherUsedA2RemainsFalse: !!caseA && (await sponsor.voucherUsed(caseA.sender, 2n)) === false,
     voucherUsedB1: !!caseB && (await sponsor.voucherUsed(caseB.sender, 1n)) === true,
     voucherUsedC2RemainsFalse: !!caseC && (await sponsor.voucherUsed(caseC.sender, 2n)) === false,
-    budgetA: !!caseA && (await budget(caseA.sender)) === ethers.parseEther('0.004').toString(),
-    budgetB: !!caseB && (await budget(caseB.sender)) === ethers.parseEther('0.004').toString(),
-    budgetC: !!caseC && (await budget(caseC.sender)) === ethers.parseEther('0.005').toString(),
+    budgetA: !!caseA && (await budget(caseA.sender)) === ethers.parseEther('10').toString(),
+    budgetB: !!caseB && (await budget(caseB.sender)) === ethers.parseEther('10').toString(),
+    budgetC: !!caseC && (await budget(caseC.sender)) === ethers.parseEther('10').toString(),
   };
   const allPassed = results.length === 4 && results.every((r) => r.ok) && Object.values(stateChecks).every(Boolean);
 
