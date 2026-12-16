@@ -124,6 +124,22 @@ approve / replay-decline / cross-sender-decline / wrong-authorizer / cap-change 
 asserts the EIP-712 domain separators differ across deployments and that a voucher signed for one
 deployment is declined on another with identical config (`test_VoucherCannotBeReplayedOnAnotherDeployment`).
 
+### 2e. Extended on-chain test run
+
+`evidence/e2e-test-report.json` contains 85 transactions on the main sponsor: approvals at
+multiple caps, the same nonce from different senders, every 0x53 decline path, an approved target
+revert (`run(0)`), pause/unpause, `voucherRequired` toggle, limit and allowlist toggles,
+authorizer rotation, direct `willPay` calls (valid and negative), sweep, registry gas-price cap
+change, budget admin functions and guards, ownership handover and zero-address guards. All
+temporary state was restored (owner/operator/authorizer = deployer, `paused = false`,
+`voucherRequired = true`, limits `200000` / `10 gwei`, allowlist true, budgets `10 PHRS` each,
+judge voucher nonces unused). The locked vault balance after this run is `299.999031125 PHRS`.
+
+`evidence/e2e-sandbox-report.json` contains 11 cases on a second deployment at
+`0x46f95B620648927243B046c37942a42b5197306f` (deploy tx `0x741f402d…41b1`, caps `50k gas / 3 gwei`):
+sandbox-domain voucher approval, main-domain voucher rejection, `fundAndLock`, `requestVaultExit`
+(which pauses the contract), a paused decline, and `claimVaultExit` after 256 blocks.
+
 ## 3. Official ChallengeSponsor boundary evidence (shared Step 2 requirement)
 
 Collected with the official starter kit's `challenge:01` and `challenge:02` exercises against

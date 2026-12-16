@@ -1,0 +1,1456 @@
+{
+  "generatedAt": "2026-12-16T00:27:18.011Z",
+  "network": "Pharos Atlantic Testnet",
+  "chainId": 688689,
+  "sponsor": "0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7",
+  "initial": {
+    "block": 34741501,
+    "paused": false,
+    "voucherRequired": true,
+    "maxGasLimitPerTx": "200000",
+    "maxFeePerGasCap": "10000000000",
+    "allowed": true,
+    "owner": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "operator": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "authorizer": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "budgets": {
+      "A": "10000000000000000000",
+      "B": "10000000000000000000",
+      "C": "10000000000000000000"
+    }
+  },
+  "cases": [
+    {
+      "id": "approve-A-nonce10-100k-10gwei",
+      "category": "0x53",
+      "txHash": "0x031a8b7d884521a157cc2df637ad5dc634ce2a41af939d7dc64d2b5616efc752",
+      "block": 34741504,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A run(1), gasLimit 100000, maxFee 10 gwei",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-nonce11-voucher-max-150k",
+      "category": "0x53",
+      "txHash": "0xce0e981548e39f92a4b703cd5d69b4e012f7aac7793319b14d93257178e6b049",
+      "block": 34741513,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A run(1), gasLimit 150000 equals voucher max",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-B-nonce10-120k-5gwei",
+      "category": "0x53",
+      "txHash": "0x9f3b5f2edab1f1858fa17e1a1a8b1aca3e164900e4679868a62d0161f1911c96",
+      "block": 34741522,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "B run(1), gasLimit 120000, maxFee 5 gwei",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-C-nonce10-100k-3gwei",
+      "category": "0x53",
+      "txHash": "0x1f0bfd972e544ac64d900e5eab5718d29d9d36e9050c0298efcdac1af166f9ac",
+      "block": 34741529,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "C run(1), gasLimit 100000, maxFee 3 gwei",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-nonce12-same-nonce",
+      "category": "0x53",
+      "txHash": "0x506977d7194865a8b3dc2c03ee965595c2f76486ca69cde8cbd58322371bfa3d",
+      "block": 34741537,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A nonce 12, first sender",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-B-nonce12-same-nonce",
+      "category": "0x53",
+      "txHash": "0x66e2dd46fbf434ed80a95c44e2e58cbb6341207b28f623e0df3046ec84ab78ad",
+      "block": 34741544,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "B nonce 12, same nonce as A but different sender",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-C-uses-A-voucher-nonce13",
+      "category": "0x53",
+      "txHash": "0xb5f0994987e1cc31f7b0d0614876d799ad5e78a48609dbb68995a6783e02ee66",
+      "block": 34741551,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "C sends A voucher nonce 13: voucher.sender mismatch",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-replay-nonce10",
+      "category": "0x53",
+      "txHash": "0xd932c96d9db3c51b1d5b49a5fdebb8a59b567b9c865ccdbfc4cd41f8ca703a46",
+      "block": 34741558,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "A replays used voucher nonce 10",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-wrong-calldata",
+      "category": "0x53",
+      "txHash": "0x9d6a07746466c87b0df1c90334086039f8a3352cfbd16c5ab3d0ca1c93b2992f",
+      "block": 34741565,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "voucher signed for run(1), tx calls run(2) with same selector",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-wrong-selector",
+      "category": "0x53",
+      "txHash": "0x0309ac85d09601efc14254aadcbd874e61af40ade64e24434d4fe93c0c46496a",
+      "block": 34741571,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "selector 0xdeadbeef is not allowlisted",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-nonzero-value",
+      "category": "0x53",
+      "txHash": "0x9bdf6588bc1d184a85c247fc05daa3e7303189abbbc430d88cd652ef0a1fa679",
+      "block": 34741578,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "value 1 wei is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-gas-over-voucher-max",
+      "category": "0x53",
+      "txHash": "0xf9f6b381dfda1037b2cdcbef54eb109ef1ad6d91b85d0ca062fce58fa2442b0a",
+      "block": 34741585,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "tx gasLimit 150001 exceeds voucher max 150000",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-fee-over-voucher-max",
+      "category": "0x53",
+      "txHash": "0x77492ea9028539551ccc9c826860855929c5610249a7117dc35381eff641e440",
+      "block": 34741593,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "tx maxFee 10 gwei exceeds voucher maxFee 5 gwei",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-fee-over-policy-cap",
+      "category": "0x53",
+      "txHash": "0xd2f9deb517e6731e6f03beaf9610b08d0e8c8b2908ad9f0235ea61e26b7b4417",
+      "block": null,
+      "status": null,
+      "expectStatus": 0,
+      "note": "tx maxFee 10 gwei + 1 is rejected by node admission with TX_SPONSOR_GASPRICE_TOO_HIGH before inclusion; no state change",
+      "error": "errcode: 165, errmsg: TX_SPONSOR_GASPRICE_TOO_HIGH",
+      "checks": {
+        "nodeRejected": true,
+        "txNotOnChain": true
+      },
+      "ok": true,
+      "outcome": "node-rejected"
+    },
+    {
+      "id": "decline-A-malformed-payerdata-212",
+      "category": "0x53",
+      "txHash": "0x6bb221e12bb333963c4526ef59bfa5f9939406dfff9bd1795d6db01381a58288",
+      "block": 34741604,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "212-byte payerData",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-empty-payerdata",
+      "category": "0x53",
+      "txHash": "0x2bd3c8f287f5ca25d117abe4a1696b60b9c307d35e74358b2f88d65b11815a05",
+      "block": 34741612,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "empty payerData with voucherRequired true",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-sig-v-29",
+      "category": "0x53",
+      "txHash": "0x29edc823df13e6158730d11ddde41a8340db4ef9573836c3a3610a7897dcb310",
+      "block": 34741620,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "v byte 29 is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-high-s",
+      "category": "0x53",
+      "txHash": "0x1e8676accd55f4f2f372ae08d0525d7f6ed3815da80155c65a30443c76c9a197",
+      "block": 34741629,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "s = LOW_S_MAX + 1 is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-non-allowlisted-target",
+      "category": "0x53",
+      "txHash": "0xb2c583441207e115c19b1d707852ffa364d3decafdbef5f9d7dc4f8b2b142c27",
+      "block": 34741634,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "target SponsorRegistry is not allowlisted",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approved-target-revert-run0-nonce22",
+      "category": "0x53",
+      "txHash": "0xdd7df64179e008075b787d1d1a89d3a89751262bb1114b56d97c12afbaeacf4e",
+      "block": 34741643,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "willPay approves run(0), target reverts; sponsor pays and quota is consumed",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setOperator-B",
+      "category": "admin",
+      "txHash": "0x881f9e8b0972991f78f85600f6f41aa5b6dfffd9d44a4984b0ae332bf684b81b",
+      "block": 34741649,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner sets temporary operator B",
+      "error": null,
+      "checks": {
+        "operator": true
+      },
+      "ok": true
+    },
+    {
+      "id": "operator-B-pause",
+      "category": "admin",
+      "txHash": "0xd682abf2bafacc37ef2e31fcf1b916c67833265d36763278d9476e200df2e05a",
+      "block": 34741659,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "operator pauses",
+      "error": null,
+      "checks": {
+        "paused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-paused",
+      "category": "0x53",
+      "txHash": "0x1aba13fbbd4a9ff733f4aea4bbd52db8fbee6704f12617a5f913ed4007463369",
+      "block": 34741669,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "valid voucher is declined while paused; nonce stays unused",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "operator-B-unpause-reverts",
+      "category": "admin",
+      "txHash": "0xc01c6677e40cb436915c78e3409af88f97f1a9a2afe840b865883e6795c586d8",
+      "block": 34741675,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "operator cannot unpause; tx reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "owner-unpause",
+      "category": "admin",
+      "txHash": "0x3dc00d8c449292598ce34dd50d6e945e4eb6143d90908a7b6656058b6d1da8fc",
+      "block": 34741684,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner unpauses",
+      "error": null,
+      "checks": {
+        "paused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-nonce23-after-unpause",
+      "category": "0x53",
+      "txHash": "0xc1f03081a981b030006b93a62f866cbad6b0f2f4a99122f30f2f9a7c0bc56553",
+      "block": 34741695,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "same voucher nonce 23 works after unpause",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setOperator-back-deployer",
+      "category": "admin",
+      "txHash": "0xe01031e73adcefcd51ba871c62c9c8f44b1e71178c2b8538cd42c349daea0f29",
+      "block": 34741700,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores operator to deployer",
+      "error": null,
+      "checks": {
+        "operator": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setVoucherRequired-false",
+      "category": "admin",
+      "txHash": "0xec5ed00164203caad08191fb60b7cd59f3a0bc5fa0f40363a985d44651614401",
+      "block": 34741704,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner disables voucher requirement",
+      "error": null,
+      "checks": {
+        "voucherRequired": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-direct-mode-empty-payerdata",
+      "category": "0x53",
+      "txHash": "0xfa78f6a88c5875105ad052bb9432903ac25bb46695e59d86b70af1c14bf559cd",
+      "block": 34741715,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "voucherRequired false: run(1) approved with empty payerData",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setVoucherRequired-true",
+      "category": "admin",
+      "txHash": "0xadd0866b35e7f0d42fb718954533f1cf7152863c7db3271affb51e5acb520176",
+      "block": 34741720,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores voucher requirement",
+      "error": null,
+      "checks": {
+        "voucherRequired": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setLimits-90000",
+      "category": "admin",
+      "txHash": "0xb1443640b79d31bab047558214a5ca12924ec1bacb5689867d0f6130b9c43b6b",
+      "block": 34741730,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner lowers maxGasLimitPerTx to 90000",
+      "error": null,
+      "checks": {
+        "maxGas": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-over-lowered-policy-cap",
+      "category": "0x53",
+      "txHash": "0xf0e11a31e912b347f0f5375b809e43a26a7468f9642fdf1c5a33ac1a5fd36177",
+      "block": 34741740,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "gasLimit 100000 exceeds lowered policy cap 90000",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setLimits-restore-200000",
+      "category": "admin",
+      "txHash": "0xb59ae5f70d6c57881e9747ad2195e56c8ae8fa5d115855b0fb66056c255b59dd",
+      "block": 34741746,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores maxGasLimitPerTx to 200000",
+      "error": null,
+      "checks": {
+        "maxGas": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-nonce24-after-limit-restore",
+      "category": "0x53",
+      "txHash": "0xf777b5697ee367f61989d7b1f7b31484d90c6fcdb693324b8b127b11bb59229d",
+      "block": 34741756,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "same voucher works at gasLimit 90000 after limit restore",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setTargetSelector-false",
+      "category": "admin",
+      "txHash": "0x0c0511fd9ba9d363b1b4cbbaca4acb412c2f739d76ba0d075a6e84bab9533c73",
+      "block": 34741763,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner removes ReferenceApp.run from allowlist",
+      "error": null,
+      "checks": {
+        "allowed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-target-removed",
+      "category": "0x53",
+      "txHash": "0x510e478be5fbb0164e92897f47f548ea450fb4bfcfc1c816112168470e27cc3f",
+      "block": 34741774,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "target/selector removed from allowlist",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setTargetSelector-true",
+      "category": "admin",
+      "txHash": "0x79b0d7c4d63983580919ae6ade061f6aff7569cb57e49866baed1fc97cd5d808",
+      "block": 34741780,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores ReferenceApp.run allowlist",
+      "error": null,
+      "checks": {
+        "allowed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-nonce25-after-allowlist-restore",
+      "category": "0x53",
+      "txHash": "0x6c8b90b275cead1fa9f0b38b68175fbf45db7b0379bb670bcb3993764dea873f",
+      "block": 34741791,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "same voucher works after allowlist restore",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setAuthorizer-rotate",
+      "category": "admin",
+      "txHash": "0xa2cd2bfdfdc2c171c9edb7097f2e362927215c8cc4237d84a8fdca3ef1fda601",
+      "block": 34741796,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner rotates authorizer to a fresh wallet",
+      "error": null,
+      "checks": {
+        "authorizer": true
+      },
+      "ok": true
+    },
+    {
+      "id": "decline-A-old-authorizer-voucher",
+      "category": "0x53",
+      "txHash": "0xa2478f94fcb4a3d66a3a71ef2305b9ee54f5e5d7cc52d8c2f5894fe130bb1562",
+      "block": 34741806,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "voucher from old authorizer is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "approve-A-new-authorizer-voucher",
+      "category": "0x53",
+      "txHash": "0x2a4b921604521c39d76330ea37a5fad86dcdcaca4586669934a3c5697fdd8192",
+      "block": 34741813,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "voucher from new authorizer is approved",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setAuthorizer-restore",
+      "category": "admin",
+      "txHash": "0xb1fa70814de7fcce24a2e5336a531a830313101c7d4d5db5d5de9e4883cafae8",
+      "block": 34741819,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores authorizer to deployer",
+      "error": null,
+      "checks": {
+        "authorizer": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-A-valid-willPay",
+      "category": "direct",
+      "txHash": "0x67ff417ebe24416fda54aa4656e579fdd8ec955fdebc0b5edff5c4f9086f3aed",
+      "block": 34741831,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A calls willPay directly with a valid voucher",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-B-describes-A",
+      "category": "direct",
+      "txHash": "0x964ca51221d49209c72f50c75e30d9c6fed49270e048a7ccb7949ecaa431f311",
+      "block": 34741838,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "B calls willPay with ctx.sender=A; returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true,
+        "noSponsoredLog": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sweep-to-owner",
+      "category": "admin",
+      "txHash": "0x5dcbd2d173d598328809f671e24a011dbb9ccbc2759b5cb0d4dac3a96f708391",
+      "block": 34741849,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner sweeps a small balance sent to the contract",
+      "error": null,
+      "checks": {
+        "contractBalanceZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sweep-zero-reverts",
+      "category": "admin",
+      "txHash": "0x6fe2f9bbf1a8fea1c3d57a5569186e30bf264627f413d1084ae13116b097b8f8",
+      "block": 34741858,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "sweep to zero address reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "setVaultMaxGasPrice-9gwei",
+      "category": "admin",
+      "txHash": "0x76adaa0d43662ce44de8717f403ed6fffc9f3bd58e3000fefe7fe452bf16bad0",
+      "block": 34741867,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner lowers registry max gas price to 9 gwei",
+      "error": null,
+      "checks": {
+        "cap": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setVaultMaxGasPrice-10gwei",
+      "category": "admin",
+      "txHash": "0x1e0b88e1075269187c8a86940915397af254189ddaee6d87c7d448b5b62bca2f",
+      "block": 34741876,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner restores registry max gas price to 10 gwei",
+      "error": null,
+      "checks": {
+        "cap": true
+      },
+      "ok": true
+    },
+    {
+      "id": "grantBudget-D",
+      "category": "admin",
+      "txHash": "0x87045ab8aa25089624eeceae46d6beb21e3abe26ab01f51a7718b6cc34bf6e44",
+      "block": 34741885,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "operator grants D 0.002 PHRS",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "grantBudget-D-again-noop",
+      "category": "admin",
+      "txHash": "0x7de01e73470246f4250f7368ac29b08384d6490933f9ede52330a1ef0f9f58a2",
+      "block": 34741894,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "second grantBudget is a no-op",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "topUp-batch1-D",
+      "category": "admin",
+      "txHash": "0xc6ad6371eae7e7024cc47ee8f0f091fd63d5a2b805a6f215dd845edbd33e0fd9",
+      "block": 34741905,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "topUp batch1 adds 0.001 PHRS",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "topUp-batch1-D-replay",
+      "category": "admin",
+      "txHash": "0xf5a25bbe9c2c176501f4cc56183afd19e632862fea9f051f6c8f8179eba37f67",
+      "block": 34741916,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "topUp same batch id is idempotent",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "topUp-batch2-D",
+      "category": "admin",
+      "txHash": "0x46d8a67eda4dade302dccf4f6c4ff5d1b8f067ecec2495ee5f0701a36a5e2277",
+      "block": 34741926,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "topUp new batch id adds 0.002 PHRS",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "revokeBudget-D",
+      "category": "admin",
+      "txHash": "0x81ab240584d5ecb65d11e7cd6dbd4b15fcc4e3ea1c61102119ec7416b9835cb7",
+      "block": 34741934,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "operator revokes D budget",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "grantBudget-D-after-revoke-noop",
+      "category": "admin",
+      "txHash": "0x87b021c3fbee0afcf55e150859c9bc7b382d1273089653a09e5600963c433d69",
+      "block": 34741944,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "grantBudget after revoke is still a no-op",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "topUp-zero-reverts",
+      "category": "admin",
+      "txHash": "0x7ff250d21e8aba191669f6d6c8d7555b481d230bca348dd5e3d12ffd9cbadb3e",
+      "block": 34741952,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "topUp with zero amount reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "grantBudget-zero-reverts",
+      "category": "admin",
+      "txHash": "0x01a6041f1403acde930e569ca07df9a6f5500ee2d0263f89980e97fe174b2957",
+      "block": 34741960,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "grantBudget with zero amount reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "grantBudget-zero-address-reverts",
+      "category": "admin",
+      "txHash": "0xb84399622e7d558a1ecff36bd606e924376de6d1353bf812155e48dc10c9fb4f",
+      "block": 34741969,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "grantBudget to zero address reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "non-owner-setLimits-reverts",
+      "category": "admin",
+      "txHash": "0xa1c90f9befc92a60466a2ce403a4d6d78d3afeded4b1ef999099705243ccb273",
+      "block": 34741979,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "non-owner setLimits reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "non-operator-grantBudget-reverts",
+      "category": "admin",
+      "txHash": "0xba955802d9484d585be60608790cac6a1f7382a35d3e84b74c53b80171e9cc4e",
+      "block": 34741988,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "non-operator grantBudget reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "non-owner-sweep-reverts",
+      "category": "admin",
+      "txHash": "0x73b5e27ea266105d238fef52a7f0a5ac1ad625b8bdc659db5d921117c4c7a72a",
+      "block": 34741996,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "non-owner sweep reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "restore-budget-A",
+      "category": "topup",
+      "txHash": "0x01aa57418c488014105158ee55c80d101f181cbbe5b777d5e3def5453cd0b99c",
+      "block": 34742007,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore A budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "restore-budget-B",
+      "category": "topup",
+      "txHash": "0x0e26195bdcab5c3667700096a67056806249ac416987cfe59cdf989cd0aa9afd",
+      "block": 34742018,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore B budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "restore-budget-C",
+      "category": "topup",
+      "txHash": "0x062d5254188b74e1fa20a8b4c9b30a419c80b4baddb8e2dd701b015ec37220de",
+      "block": 34742029,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore C budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-over-policy-fee-cap",
+      "category": "direct",
+      "txHash": "0xae46d8942602a627a08aa24f5839cae7b19cd91e71e367380ba5a8b83e664e63",
+      "block": 34742145,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with ctx.maxFeePerGas 10 gwei + 1 returns false (policy cap check)",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-zero-maxfee",
+      "category": "direct",
+      "txHash": "0x47594cf1e2f085d42286d444fc65b6fdcf4889fe7d4037dc22d5c37b8013331e",
+      "block": 34742150,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with maxFeePerGas 0 returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-zero-gaslimit",
+      "category": "direct",
+      "txHash": "0xe8362d169e2e874954a3f871a64cded902c6d5bd7c21325baee8a5d66078c319",
+      "block": 34742157,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with gasLimit 0 returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-wrong-chainid",
+      "category": "direct",
+      "txHash": "0xd2cd81baa2aa1beb139d6fd124ad0c3d54ab5a802acec122b554132248d6b63d",
+      "block": 34742163,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with chainId 1 returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-zero-calls",
+      "category": "direct",
+      "txHash": "0xde3cf323dd99079bd3abce507bfa62929322f2a4702a16f7b3c80571039d8c28",
+      "block": 34742169,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with zero calls returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-two-calls",
+      "category": "direct",
+      "txHash": "0x6ae2dda34caa78b63cec6a4a2272532a6d3136afe4b6306a3a7cbaedc5e0bc64",
+      "block": 34742175,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with two calls returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-nonzero-value",
+      "category": "direct",
+      "txHash": "0x04526288009ab428a04d43fb733b5abd2e3fcdabdaa9059742369d99e49892e0",
+      "block": 34742181,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with value 1 wei returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-short-calldata",
+      "category": "direct",
+      "txHash": "0x1fc8a61a10cf1e9010cc8dade3eae30799af6384f1867ffd5356f985ba03c33e",
+      "block": 34742188,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with 3-byte calldata returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-effective-priority-over-maxfee",
+      "category": "direct",
+      "txHash": "0x396c82acf3ccdd292757f848fb1ebd5b937bef65977dfc1a15b206b163bb69f5",
+      "block": 34742194,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with effectivePriorityFeePerGas > maxFeePerGas returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "direct-wrong-selector",
+      "category": "direct",
+      "txHash": "0xc4f9ca01a20e07074b57ac9e015946d2e149e572604d2fbba5d6f1c3b64fe306",
+      "block": 34742200,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "direct willPay call with non-allowlisted selector returns false",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "transferOwnership-to-B",
+      "category": "admin",
+      "txHash": "0x3e4d30e8cb2c4642fcd3606f0fc43e815eb500b993fca9a138befb03f8f9d77f",
+      "block": 34742205,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "owner transfers ownership to B; default operator moves with it; authorizer unchanged",
+      "error": null,
+      "checks": {
+        "owner": true,
+        "operator": true,
+        "authorizer": true
+      },
+      "ok": true
+    },
+    {
+      "id": "old-owner-grantBudget-reverts",
+      "category": "admin",
+      "txHash": "0x504f27c5c573ab0272659d29ffc3f2a5ea127a0d18f2a97a2cb1b0e28c58406f",
+      "block": 34742215,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "old owner loses operator powers after handover; grantBudget reverts",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "new-owner-grantBudget",
+      "category": "admin",
+      "txHash": "0x8c29f8d34b5bcadd94d0655d557f6019105f4c688376b2d289ecbec2a015e0e7",
+      "block": 34742224,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "new owner (now operator) can grant budget",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "transferOwnership-back-deployer",
+      "category": "admin",
+      "txHash": "0xe5dd1ec3f98d270d398e1608713cc7f2bd4800148056ff2a78257b20e0452f5b",
+      "block": 34742233,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "B transfers ownership back to deployer; operator moves back",
+      "error": null,
+      "checks": {
+        "owner": true,
+        "operator": true
+      },
+      "ok": true
+    },
+    {
+      "id": "setAuthorizer-zero-reverts",
+      "category": "admin",
+      "txHash": "0xb786a50a884f5dda0141a236ed2095d5e632eb417e104b875a0f330558b86741",
+      "block": 34742243,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "setAuthorizer(zero) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "setOperator-zero-reverts",
+      "category": "admin",
+      "txHash": "0xfc0a59c38c8a3ffa68042fa98d9b8325802f830f8271ad1ee2ce0bbd7a737f41",
+      "block": 34742252,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "setOperator(zero) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "setTargetSelector-zero-reverts",
+      "category": "admin",
+      "txHash": "0x4e5dced8060184b3286d9c3077afb2cedaeb2c22a8025e50494944b914d11936",
+      "block": 34742260,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "setTargetSelector(zero target) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "setLimits-zero-reverts",
+      "category": "admin",
+      "txHash": "0xbfb94bb36a0aa11f0cc26faa909290cbd4383a8bad77dad3c1c27ddf3dea1022",
+      "block": 34742269,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "setLimits(0, ...) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "transferOwnership-zero-reverts",
+      "category": "admin",
+      "txHash": "0x942a289f1c9afebc732bce036e837a8ae0fe2e3be6c4071bc402053b636e5d12",
+      "block": 34742278,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "transferOwnership(zero) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "topUp-zero-address-reverts",
+      "category": "admin",
+      "txHash": "0x9f0dc5e59bb20ef4808ba27af4ea437351ed161d9688ec7ccb4f2917af0ecada",
+      "block": 34742288,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "topUp to zero address reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    },
+    {
+      "id": "revokeBudget-zero-address-reverts",
+      "category": "admin",
+      "txHash": "0xea4624c405691d6ad347bab1580e6a5f99e991326479cb1b8a3c7bb2aa6ac7c5",
+      "block": 34742298,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "revokeBudget(zero) reverts on-chain",
+      "error": null,
+      "checks": {},
+      "ok": true
+    }
+  ],
+  "restoreTxs": [
+    {
+      "slot": "A",
+      "addWei": "10400000000000000",
+      "txHash": "0x01aa57418c488014105158ee55c80d101f181cbbe5b777d5e3def5453cd0b99c",
+      "block": 34742007
+    },
+    {
+      "slot": "B",
+      "addWei": "1600000000000000",
+      "txHash": "0x0e26195bdcab5c3667700096a67056806249ac416987cfe59cdf989cd0aa9afd",
+      "block": 34742018
+    },
+    {
+      "slot": "C",
+      "addWei": "300000000000000",
+      "txHash": "0x062d5254188b74e1fa20a8b4c9b30a419c80b4baddb8e2dd701b015ec37220de",
+      "block": 34742029
+    }
+  ],
+  "finalState": {
+    "block": 34742305,
+    "paused": false,
+    "voucherRequired": true,
+    "maxGasLimitPerTx": "200000",
+    "maxFeePerGasCap": "10000000000",
+    "allowed": true,
+    "owner": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "operator": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "authorizer": "0x589CE3e4D91Cdfc0efe4d44130879B001E9c4F57",
+    "registryMaxGasPrice": "10000000000",
+    "budgets": {
+      "A": "10000000000000000000",
+      "B": "10000000000000000000",
+      "C": "10000000000000000000"
+    },
+    "judgeVoucherNoncesUnused": {
+      "A4": true,
+      "B2": true,
+      "C1": true
+    }
+  },
+  "finalChecks": {
+    "pausedFalse": true,
+    "voucherRequiredTrue": true,
+    "maxGas200000": true,
+    "maxFee10gwei": true,
+    "allowedTrue": true,
+    "ownerDeployer": true,
+    "operatorDeployer": true,
+    "authorizerDeployer": true,
+    "registryCap10gwei": true,
+    "budgets10": true,
+    "judgeVouchersUnused": true
+  },
+  "summary": {
+    "total": 85,
+    "passed": 85,
+    "failed": 0
+  },
+  "allPassed": true,
+  "extendedAt": "2026-12-16T00:31:27.361Z"
+}

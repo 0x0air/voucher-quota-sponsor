@@ -1,0 +1,181 @@
+{
+  "generatedAt": "2026-12-16T00:35:07.124Z",
+  "network": "Pharos Atlantic Testnet",
+  "chainId": 688689,
+  "mainSponsor": "0xC8Ad8A85E5eA27F4A7b1EecCB6fD71cf1F9E81b7",
+  "sandboxSponsor": "0x46f95B620648927243B046c37942a42b5197306f",
+  "sandboxDeployTx": "0x741f402d204ab5f59555af8d38ba05d7176d6136b45ea116e529e742d6fc41b1",
+  "cases": [
+    {
+      "id": "deploy-sandbox",
+      "txHash": "0x741f402d204ab5f59555af8d38ba05d7176d6136b45ea116e529e742d6fc41b1",
+      "block": 34742437,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "deploy a second independent sponsor (50k gas / 3 gwei caps)",
+      "error": null,
+      "checks": {
+        "address": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-allowlist",
+      "txHash": "0x0c9c771bd210952486645cbae408cd6ff71e5cfb4c1e19caa6321b59ed6dc264",
+      "block": 34742446,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "allowlist ReferenceApp.run",
+      "error": null,
+      "checks": {
+        "allowed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-vault-cap",
+      "txHash": "0x7da72d359b867bed83f55afe549387e11ae29b6e67e3a6e882b608eca3b91294",
+      "block": 34742455,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "set registry gas price cap to 3 gwei",
+      "error": null,
+      "checks": {
+        "cap": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-grant-D4",
+      "txHash": "0x9ddd7378b82201675276a7763e553235fdd4c7aa0e09e488d91e00caec3e4ba0",
+      "block": 34742464,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "grant D4 0.01 PHRS budget",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-fund-D4",
+      "txHash": "0xedcd6f892e96e76c1e9ec0d4904a5329857f53b5f4a6247464da7d6dd1c55909",
+      "block": 34742473,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "fund D4 with 0.003 PHRS for direct-call gas",
+      "error": null,
+      "checks": {
+        "balance": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-direct-valid-voucher",
+      "txHash": "0xfae611ca25bcf0e173c9154afd26bcc5f7fd172bee98230b20413cede31a5b60",
+      "block": 34742478,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "D4 direct willPay call on sandbox with sandbox-domain voucher",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "budgetDelta": true,
+        "voucherUsed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-reject-main-domain-voucher",
+      "txHash": "0x757423412dd4f0ecbd61c8739b24b4cee4bba273a032bd44fb36a59d90a6f628",
+      "block": 34742484,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "voucher signed for the main sponsor domain is rejected on sandbox",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-fundAndLock",
+      "txHash": "0x54deadb7366211093286f08094e66cdfababac6d1acce921193a02adaa611fb2",
+      "block": 34742489,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "lock 0.01 PHRS in SponsorRegistry",
+      "error": null,
+      "checks": {
+        "locked": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-requestVaultExit",
+      "txHash": "0x7dd77d124d697e043bdf65ee35c23d04aca236d428a22f5cd9ddc9ae8343b967",
+      "block": 34742694,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "request full vault exit with gasLimit 500000; the call uses about 323k gas (first attempt at 300000 ran out of gas). Contract pauses in the same tx.",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "paused": true,
+        "withdrawalAmount": true,
+        "withdrawalReady": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-paused-declines",
+      "txHash": "0xada7acd7c60635b6911a5d91f786071f0ebd34d78d9b972de4ddfd69f13be774",
+      "block": 34742705,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "while exit is pending (paused), a valid sandbox-domain voucher returns false via direct willPay call",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "noSponsoredLog": true,
+        "budgetUnchanged": true,
+        "voucherUnused": true
+      },
+      "ok": true
+    },
+    {
+      "id": "sandbox-claimVaultExit",
+      "txHash": "0x0180f6759a08346055af501107fc5be3f3b9134138691c747cee6f97cb11efb5",
+      "block": 34742954,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "claim after the 256-block delay; proceeds swept to owner (first claim attempt was before a successful exit request and reverted)",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "lockedZero": true,
+        "withdrawalZero": true,
+        "contractBalanceZero": true,
+        "stillPaused": true
+      },
+      "ok": true
+    }
+  ],
+  "summary": {
+    "total": 11,
+    "passed": 11,
+    "failed": 0
+  },
+  "allPassed": true,
+  "updatedAt": "2026-12-16T00:42:47.993Z"
+}
