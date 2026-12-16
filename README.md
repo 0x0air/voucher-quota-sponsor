@@ -248,7 +248,7 @@ evidence/live-sponsor-evidence.json
 evidence/judge-vouchers.json        # fresh test vouchers for A/B/C (run(1), nonces A4/B2/C1)
 evidence/decision-matrix.json      # 14 recorded eth_call decisions against the deployed bytecode (no tx)
 evidence/decision-matrix-extra.json # 9 extra zero-key boundary cases at the same block (no tx)
-evidence/e2e-test-report.json      # 85 extended on-chain test cases on the main sponsor
+evidence/e2e-test-report.json      # 105 extended on-chain test cases on the main sponsor
 evidence/e2e-sandbox-report.json   # 11 sandbox cases: second deployment, cross-domain, exit flow
 evidence/official-challenge/       # ChallengeSponsor boundary evidence (challenge 01/02 + B control)
 deployments/atlantic.json          # deploy record
@@ -401,20 +401,25 @@ extra) with no private keys.
 
 ### Extended on-chain test run
 
-`evidence/e2e-test-report.json` records 85 transactions against the deployed sponsor, run as a
+`evidence/e2e-test-report.json` records 105 transactions against the deployed sponsor, run as a
 full developer walkthrough. They cover approvals at different gas and fee caps, the same nonce
 from different senders, every decline path (sender mismatch, replay, wrong calldata, wrong
 selector, non-zero value, gas/fee caps, malformed or empty `payerData`, `v = 29`, high-s,
 non-allowlisted target), an approved `run(0)` whose target reverts, pause/unpause,
 `voucherRequired` on and off, limit and allowlist toggles, authorizer rotation, direct `willPay`
 calls (valid plus 10 negative cases), sweep, registry gas-price cap changes, budget
-grant/top-up/revoke and guards, ownership handover and zero-address guards. One case
-(`maxFeePerGas = 10 gwei + 1`) is rejected by node admission with `TX_SPONSOR_GASPRICE_TOO_HIGH`
-before inclusion; the policy cap itself is also tested by a direct `willPay` call. All temporary
-config changes were restored: owner, operator and authorizer are the deployer, `paused = false`,
-`voucherRequired = true`, limits `200000` / `10 gwei`, ReferenceApp `run` allowlisted, budgets
-`10 PHRS` each, and the judge voucher nonces (A4/B2/C1) remain unused. The locked vault balance
-after this run is `299.999031125 PHRS`.
+grant/top-up/revoke and guards, ownership handover and zero-address guards. A second batch adds
+real usage scenarios: a fresh account that receives `0.002 PHRS`, approves twice, is declined
+for insufficient budget, is topped up by `0.001 PHRS`, and retries the same voucher successfully;
+approvals at the exact policy caps (`200000` gas, `10 gwei`) and at a low fee (`2 gwei`); two
+senders broadcasting the same voucher nonce concurrently; and 213/214-byte `payerData` plus
+voucher target/selector mismatch declines. One case (`maxFeePerGas = 10 gwei + 1`) is rejected
+by node admission with `TX_SPONSOR_GASPRICE_TOO_HIGH` before inclusion; the policy cap itself is
+also tested by a direct `willPay` call. All temporary config changes were restored: owner,
+operator and authorizer are the deployer, `paused = false`, `voucherRequired = true`, limits
+`200000` / `10 gwei`, ReferenceApp `run` allowlisted, budgets `10 PHRS` each, and the judge
+voucher nonces (A4/B2/C1) remain unused. The locked vault balance after this run is
+`299.998397747 PHRS`.
 
 `evidence/e2e-sandbox-report.json` records 11 cases on a second independent deployment at
 `0x46f95B620648927243B046c37942a42b5197306f` (`50k gas / 3 gwei` caps): direct `willPay` with a

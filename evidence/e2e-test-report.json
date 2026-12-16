@@ -1389,6 +1389,371 @@
       "error": null,
       "checks": {},
       "ok": true
+    },
+    {
+      "id": "usage-fund-E",
+      "category": "usage-admin",
+      "txHash": "0x33398bb69df7f3db603214228993011dca757dd1e48acc1667382898829416a0",
+      "block": 34743519,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "fund new test account E with 0.003 PHRS for declined-tx gas",
+      "error": null,
+      "checks": {
+        "balance": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-grant-E-0.002",
+      "category": "usage-admin",
+      "txHash": "0x2703d2bdc104e82aacee08d55403b70694ace58c7c6b214669cd973210e14d20",
+      "block": 34743523,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "grant E 0.002 PHRS budget (two approvals at 0.001)",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-E-approve-1",
+      "category": "0x53-usage",
+      "txHash": "0x946cfc4812e516807b6bc9534e48c3962dca54c2bcee2dce40c75c60319aa4c1",
+      "block": 34743533,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "E first approval; budget 0.002 to 0.001",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-E-approve-2",
+      "category": "0x53-usage",
+      "txHash": "0x2556cc227075fa34dd21d615d6ddf83e148932bf0592a5acd7cc9db90e00ba76",
+      "block": 34743541,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "E second approval; budget 0.001 to 0",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-E-decline-insufficient-budget",
+      "category": "0x53-usage",
+      "txHash": "0x1f2ea9d6c86f0a6b746ddd5fec2fcf936a12164bd1872c89b6a009fc733f8493",
+      "block": 34743549,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "E third voucher declined with zero budget; nonce 3 stays unused",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-topup-E-0.001",
+      "category": "usage-admin",
+      "txHash": "0x7d93f019007580af7b356c07531ec6fd38954d1b0a9735cfd7f7b20e47e0d3a6",
+      "block": 34743555,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "top up E by 0.001 PHRS",
+      "error": null,
+      "checks": {
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-E-retry-nonce3-approved",
+      "category": "0x53-usage",
+      "txHash": "0x71b57c7a9090d0e4d29d37089796615b89ed8403d995dc47307ee683c6bdd988",
+      "block": 34743566,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "same voucher nonce 3 works after top-up; budget 0.001 to 0",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-approve-policy-max-200k",
+      "category": "0x53-usage",
+      "txHash": "0x9be67477f13de3829b10ff0fb74c7b59d897f58441e4e3bdf79d8383d9b2e8bc",
+      "block": 34743573,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A run(1) at exact policy caps (200000 gas, 10 gwei)",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-C-approve-150k-10gwei",
+      "category": "0x53-usage",
+      "txHash": "0x34908a6579b4db2eff6fd410a45fc919c1eb5c998323e4d1a9b2fd172f4d26be",
+      "block": 34743580,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "C run(1) at 150k gas and 10 gwei",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-B-run0-approved-target-revert",
+      "category": "0x53-usage",
+      "txHash": "0xba99d57ad360e5798432f29a752c721969b4137e15f090087569a47a320c66c3",
+      "block": 34743589,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "B run(0): willPay approves, target reverts; sponsor pays and quota is consumed",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-approve-low-fee-2gwei",
+      "category": "0x53-usage",
+      "txHash": "0x1282926a6ebb70fbaca9285d03713d58fcc6f8a48274b0cba115a274aa8db880",
+      "block": 34743597,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A run(1) with 2 gwei max fee (base fee 1 gwei)",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "sponsorPaid": true,
+        "senderPaidZero": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-parallel-A-nonce33",
+      "category": "0x53-usage",
+      "txHash": "0x5262aaac28c964e9ef79fc8c586ed1622680497e9f8460609b1b4134a5252a2e",
+      "block": 34743608,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "A nonce 33 broadcast concurrently with the other sender",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaidZero": true,
+        "totalVaultDeltaMatchesBothFees": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-parallel-B-nonce33",
+      "category": "0x53-usage",
+      "txHash": "0x88a345f6395a44b3e4a9188053ae4fdbfc62b81c9897f9cc75479b95fada508b",
+      "block": 34743607,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "B nonce 33 broadcast concurrently with the other sender",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "budgetDelta": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaidZero": true,
+        "totalVaultDeltaMatchesBothFees": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-malformed-214-bytes",
+      "category": "0x53-usage",
+      "txHash": "0x2bafb87c364bd7c3fd9ea1999846f5e807fcd1b7e68c3edd02ee6f27ed19d8ac",
+      "block": 34743616,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "214-byte payerData is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-malformed-213-zeros",
+      "category": "0x53-usage",
+      "txHash": "0xb0b30fea93533f4035187d4b88f57d359f87c327caba03dad4ff6189967aba79",
+      "block": 34743622,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "213 zero bytes (v=0) is rejected",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-voucher-target-mismatch",
+      "category": "0x53-usage",
+      "txHash": "0x654810d5438db9da5170fa363213f3fc47dceb76c53587320ddfd8fd7c6b5ad9",
+      "block": 34743631,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "voucher signed for target SponsorRegistry, tx targets ReferenceApp",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-A-voucher-selector-mismatch",
+      "category": "0x53-usage",
+      "txHash": "0x285edb9f10501062e3c0544f10c2e1bff8e7fad3259c996ffae43956b48593f3",
+      "block": 34743639,
+      "status": 0,
+      "expectStatus": 0,
+      "note": "voucher selector 0xdeadbeef does not match tx selector 0xa444f5e9",
+      "error": null,
+      "checks": {
+        "receipt": true,
+        "status": true,
+        "voucherUsed": true,
+        "sponsoredLogs": true,
+        "senderPaid": true,
+        "vaultUnchanged": true,
+        "budgetUnchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-restore-budget-A",
+      "category": "topup",
+      "txHash": "0x29aaa746c74df47f8328558e297b6cab215111f182e588d85682cc86828ae61f",
+      "block": 34743647,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore A budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-restore-budget-B",
+      "category": "topup",
+      "txHash": "0xfc5e5c79d66954e0dc18c9003edbd2471a0c312ab4b5c4e988e11701d5fb252a",
+      "block": 34743657,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore B budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
+    },
+    {
+      "id": "usage-restore-budget-C",
+      "category": "topup",
+      "txHash": "0xdf45e50b57fdcd2ed68b554a196abf171a7a09798bc1456e0988522854454a6e",
+      "block": 34743667,
+      "status": 1,
+      "expectStatus": 1,
+      "note": "restore C budget to 10 PHRS",
+      "error": null,
+      "checks": {
+        "status": true,
+        "budget": true
+      },
+      "ok": true
     }
   ],
   "restoreTxs": [
@@ -1409,10 +1774,28 @@
       "addWei": "300000000000000",
       "txHash": "0x062d5254188b74e1fa20a8b4c9b30a419c80b4baddb8e2dd701b015ec37220de",
       "block": 34742029
+    },
+    {
+      "slot": "A",
+      "addWei": "3200000000000000",
+      "txHash": "0x29aaa746c74df47f8328558e297b6cab215111f182e588d85682cc86828ae61f",
+      "block": 34743647
+    },
+    {
+      "slot": "B",
+      "addWei": "2000000000000000",
+      "txHash": "0xfc5e5c79d66954e0dc18c9003edbd2471a0c312ab4b5c4e988e11701d5fb252a",
+      "block": 34743657
+    },
+    {
+      "slot": "C",
+      "addWei": "1500000000000000",
+      "txHash": "0xdf45e50b57fdcd2ed68b554a196abf171a7a09798bc1456e0988522854454a6e",
+      "block": 34743667
     }
   ],
   "finalState": {
-    "block": 34742305,
+    "block": 34743673,
     "paused": false,
     "voucherRequired": true,
     "maxGasLimitPerTx": "200000",
@@ -1431,7 +1814,8 @@
       "A4": true,
       "B2": true,
       "C1": true
-    }
+    },
+    "vaultLockedWei": "299998397747000000000"
   },
   "finalChecks": {
     "pausedFalse": true,
@@ -1447,10 +1831,10 @@
     "judgeVouchersUnused": true
   },
   "summary": {
-    "total": 85,
-    "passed": 85,
+    "total": 105,
+    "passed": 105,
     "failed": 0
   },
   "allPassed": true,
-  "extendedAt": "2026-12-16T00:31:27.361Z"
+  "extendedAt": "2026-12-16T00:53:47.384Z"
 }

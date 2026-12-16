@@ -126,14 +126,17 @@ deployment is declined on another with identical config (`test_VoucherCannotBeRe
 
 ### 2e. Extended on-chain test run
 
-`evidence/e2e-test-report.json` contains 85 transactions on the main sponsor: approvals at
+`evidence/e2e-test-report.json` contains 105 transactions on the main sponsor: approvals at
 multiple caps, the same nonce from different senders, every 0x53 decline path, an approved target
 revert (`run(0)`), pause/unpause, `voucherRequired` toggle, limit and allowlist toggles,
 authorizer rotation, direct `willPay` calls (valid and negative), sweep, registry gas-price cap
-change, budget admin functions and guards, ownership handover and zero-address guards. All
+change, budget admin functions and guards, ownership handover and zero-address guards. A second
+batch covers a fresh account lifecycle (grant, two approvals, budget-exhaustion decline, top-up,
+successful retry), exact policy-cap and low-fee approvals, concurrent broadcast from two senders
+with the same nonce, and 213/214-byte `payerData` plus voucher target/selector mismatches. All
 temporary state was restored (owner/operator/authorizer = deployer, `paused = false`,
 `voucherRequired = true`, limits `200000` / `10 gwei`, allowlist true, budgets `10 PHRS` each,
-judge voucher nonces unused). The locked vault balance after this run is `299.999031125 PHRS`.
+judge voucher nonces unused). The locked vault balance after this run is `299.998397747 PHRS`.
 
 `evidence/e2e-sandbox-report.json` contains 11 cases on a second deployment at
 `0x46f95B620648927243B046c37942a42b5197306f` (deploy tx `0x741f402d…41b1`, caps `50k gas / 3 gwei`):
